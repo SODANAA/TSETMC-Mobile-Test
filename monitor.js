@@ -78,31 +78,67 @@
     throw new Error('بخش فیلتر TSETMC پیدا نشد.');
   }
   async function executeFilter(f) {
-    // Use the existing TSETMC filter editor only. Never create/save a new sheet.
-    var editor = document.querySelector('#FilterContent textarea, #FilterContent input[type="text"], textarea#InputFilterCode, textarea');
-    if (!editor || !visible(editor)) {
-      var opener = document.querySelector('#SettingsDesc a.MwIcon.MwPreview, #SettingsDesc a.MwPreview, #SettingsDesc a.MwQuery');
-      if (opener) opener.click();
-      editor = await waitFor(function () {
-        var modal = document.querySelector('#FilterContent');
-        if (modal) {
-          var fields = Array.from(modal.querySelectorAll('textarea,input[type="text"]')).filter(visible);
-          return fields.find(function (el) { return el.tagName === 'TEXTAREA'; }) || fields[0] || null;
-        }
-        var fields = Array.from(document.querySelectorAll('textarea')).filter(visible);
-        return fields[0] || null;
-      }, 7000);
+    if (!location.hostname.includes('tsetmc.com')) throw new Error('این فرمان فقط در صفحه TSETMC اجرا می‌شود.');
+    var filterList = function () { return document.querySelector('#FilterIndex'); };
+    var click = function (el) {
+      if (!el) throw new Error('عنصر موردنیاز در دیده‌بان پیدا نشد.');
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+    };
+
+    // Mirror the proven 0.9.28.11 extension flow: select an exact saved
+    // filter first; only create it once when it genuinely does not exist.
+    var list = filterList();
+    var existing = list && findSaved(list, norm(f.name));
+    if (existing) {
+      click(existing);
+      await sleep(1200);
+      return { ok: true, message: 'فیلتر موجود انتخاب شد؛ شیت تازه‌ای ساخته نشد.' };
     }
-    if (!editor) throw new Error('کادر کدنویسی فیلتر پیدا نشد.');
-    setValue(editor, f.code);
-    await sleep(250);
-    var modal = document.querySelector('#FilterContent');
-    var apply = modal && modal.querySelector('div.awesome.blue, button.awesome.blue, .awesome.blue');
-    if (!apply || !visible(apply)) {
-      throw new Error('دکمه اجرای فیلتر در پنجره فیلترنویسی پیدا نشد؛ هیچ شیت جدیدی ساخته نشد.');
+
+    var editor = document.querySelector('#InputFilterCode');
+    if (!editor) {
+      var queryButton = findQueryButton();
+      if (!list && queryButton) click(queryButton);
+      list = await waitFor(filterList, 10000);
+
+      existing = findSaved(list, norm(f.name));
+      if (existing) {
+        click(existing);
+        await sleep(1200);
+        return { ok: true, message: 'فیلتر موجود انتخاب شد؛ شیت تازه‌ای ساخته نشد.' };
+      }
+
+      editor = await waitFor(function () { return document.querySelector('#InputFilterCode'); }, 1800).catch(function () { return null; });
+      if (!editor) {
+        var addButton = document.querySelector('#FilterIndex > .awesome.black');
+        if (!addButton) throw new Error('دکمه افزودن فیلتر جدید در فهرست TSETMC پیدا نشد.');
+        click(addButton);
+        editor = await waitFor(function () { return document.querySelector('#InputFilterCode'); }, 10000);
+      }
     }
-    apply.click();
-    await sleep(1400);
+
+    var nameInput = document.querySelector('#InputFilterName,#FilterName,#InputFilterTitle,#FilterTitle');
+    if (!nameInput) throw new Error('کادر نام فیلتر پیدا نشد؛ برای جلوگیری از ساخت فیلتر بدون نام، ذخیره انجام نشد.');
+    setValue(nameInput, f.name);
+    if (!setValue(editor, f.code)) throw new Error('کادر کد فیلتر پیدا نشد.');
+    if (String(editor.value || '').trim() !== String(f.code).trim() || String(nameInput.value || '').trim() !== String(f.name).trim()) {
+      throw new Error('نام یا کد فیلتر در فرم قرار نگرفت؛ ذخیره انجام نشد.');
+    }
+
+    var area = document.querySelector('#FilterContent') || (editor.closest && editor.closest('#FilterContent')) || editor.parentElement;
+    var saveLabels = /^(ثبت|ذخیره|ذخیره تغییرات|تأیید|تایید|save|ok)$/i;
+    var saveButton = area && Array.from(area.querySelectorAll('a,button,div,input')).find(function (el) {
+      var label = norm(el.innerText || el.textContent || el.value || el.getAttribute('title') || el.getAttribute('aria-label'));
+      return visible(el) && saveLabels.test(label);
+    });
+    if (!saveButton) throw new Error('دکمه قطعی ثبت فیلتر پیدا نشد؛ برای جلوگیری از ایجاد فیلتر خالی، عملیات متوقف شد.');
+    click(saveButton);
+
+    list = await waitFor(filterList, 10000);
+    var match = await waitFor(function () { return findSaved(filterList(), norm(f.name)); }, 10000);
+    click(match);
+    await sleep(1200);
+    return { ok: true, message: 'فیلتر ثبت و انتخاب شد.' };
   }
   function symbolName(row) {
     var cells = Array.from(row.querySelectorAll('td,[role="cell"],.t0c')).filter(visible);
