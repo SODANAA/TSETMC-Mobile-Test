@@ -143,8 +143,9 @@
         var encoded=btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
         var target='https://old.tsetmc.com/Loader.aspx?ParTree=15131F#tsw='+encoded;
         if(target.length>120000){el('monitorHelp').textContent='حجم فیلترها برای انتقال مستقیم زیاد است؛ تعداد فیلترهای روشن را کمتر کن.';return;}
-        var tab=window.open(target,'_blank');
-        el('monitorHelp').textContent=tab?'فیلترها مستقیم منتقل شدند؛ دانلود و انتخاب فایل لازم نیست. در زبانه TSETMC فقط نشانک «پایشگر موبایل» را لمس کن.':'مرورگر زبانه جدید را باز نکرد؛ اجازه بازشدن پنجره را بده و دوباره بزن.';
+        el('monitorHelp').textContent='در حال باز کردن صفحه فیلترنویسی TSETMC...';
+        // Navigate in the current tab because mobile Safari may leave a popup in the background.
+        window.location.assign(target);
       }catch(e){el('monitorHelp').textContent='انتقال مستقیم فیلترها انجام نشد: '+e.message;}
     });
   }
