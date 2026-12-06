@@ -137,7 +137,8 @@
       var active=savedFilters.filter(function(f){return f&&f.enabled!==false&&f.name&&f.code;});
       if(!active.length){el('monitorHelp').textContent='ابتدا دست‌کم یک فیلتر را روشن کن.';return;}
       try{
-        var bytes=new TextEncoder().encode(JSON.stringify(active));
+        var transfer=active.map(function(f){return {name:String(f.name),code:String(f.code),id:String(f.id||f.name),enabled:true};});
+        var bytes=new TextEncoder().encode(JSON.stringify(transfer));
         var binary='';
         for(var i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
         var encoded=btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
