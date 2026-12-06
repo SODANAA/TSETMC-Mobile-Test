@@ -9,16 +9,16 @@
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1118;color:#edf3f7;font-family:Tahoma,Arial,sans-serif;line-height:1.8}.app{max-width:760px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 18px}.brand{font-weight:700;font-size:19px}.sub,.muted,small,.hint{color:#9aabba}.sub{font-size:11px;direction:ltr}.pill,.tag{border:1px solid #345044;border-radius:20px;padding:4px 10px;color:#8fe0b8;font-size:12px}.card{background:#151f2a;border:1px solid #293847;border-radius:16px;padding:16px;margin:12px 0}.head{display:flex;justify-content:space-between;align-items:center;gap:8px}.clock{font-variant-numeric:tabular-nums;direction:ltr}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#101923;border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:21px}button{border:0;border-radius:11px;padding:13px 15px;font:inherit;font-weight:bold;width:100%;margin-top:8px}button.primary{background:#20bd83;color:#06251b}button.secondary{background:#2b3947;color:#e8eef3}button:disabled{opacity:.45}.switch{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #293847}input{accent-color:#20bd83;width:20px;height:20px}.hint{font-size:12px}.status{font-weight:bold}.tablewrap{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}th,td{padding:9px 7px;border-bottom:1px solid #293847;text-align:right}th{color:#9aabba;position:sticky;top:0;background:#151f2a}.ltr{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}.ok{color:#8fe0b8}.bad{color:#ff9b9b}.empty{text-align:center;color:#9aabba;padding:20px}.foot{text-align:center;color:#758696;font-size:11px;padding:15px}
 </style></head>
 <body><main class="app">
-<header class="top"><div><div class="brand">دیده‌بان هوشمند TSETMC</div><div class="sub">MOBILE DIRECT CONNECTION · TEST BUILD 1.8</div></div><span class="pill" id="pill">آماده</span></header>
+<header class="top"><div><div class="brand">دیده‌بان هوشمند TSETMC</div><div class="sub">MOBILE DIRECT CONNECTION · TEST BUILD 1.9</div></div><span class="pill" id="pill">آماده</span></header>
 <section class="card"><div class="head"><b>وضعیت بازار تهران</b><span class="clock" id="clock">--:--:--</span></div><h3 id="marketTitle">در حال بررسی ساعت بازار</h3><div class="muted">ساعت مبنا: یکشنبه تا پنجشنبه، ۰۹:۰۰ تا ۱۲:۳۰</div></section>
 <section class="card"><div class="stats"><div class="stat"><b id="count">۰</b><small>نماد دریافتی</small></div><div class="stat"><b id="last">—</b><small>آخرین پاسخ</small></div><div class="stat"><b id="scans">۰</b><small>تعداد بررسی</small></div></div><p class="hint" id="status">برای آزمایش اتصال، حتی خارج از ساعت معاملات هم می‌توانی شروع را بزنی.</p><button class="primary" id="start">▶ شروع دریافت زنده</button><button class="secondary" id="stop" disabled>■ توقف</button></section>
 <section class="card"><div class="head"><b>نوع تنظیمات دیده‌بان</b><span class="tag">انتخاب پیش‌فرض</span></div>
 <label class="switch"><span>سهام</span><input id="stockType" type="checkbox" checked></label>
 <label class="switch"><span>فرابورس - پایه</span><input id="farabourseBase" type="checkbox" checked></label>
 <label class="switch"><span>صندوق سرمایه‌گذاری</span><input id="investmentFunds" type="checkbox"></label>
-<p class="hint">«سهام» و «فرابورس - پایه» به‌صورت پیش‌فرض روشن‌اند. صندوق‌های سرمایه‌گذاری اختیاری‌اند و با روشن کردن این گزینه به نتایج اضافه می‌شوند.</p></section>
+<p class="hint">«سهام» و «فرابورس - پایه» مستقل از هم فیلتر می‌شوند و روشن بودن هر دو، نمادهای هر دو گروه را نمایش می‌دهد. صندوق‌های سرمایه‌گذاری اختیاری‌اند.</p></section>
 <section class="card"><div class="head"><b>تنظیمات هشدار</b><span class="tag">روی همین دستگاه</span></div><label class="switch"><span>هشدار صوتی</span><input id="sound" type="checkbox" checked></label><button class="secondary" id="test">تست صدا</button><p class="hint">برای فعال‌سازی صدا، یک بار دکمه تست صدا را لمس کن. هشدار ورود و خروج پس از انتقال و اتصال فیلترهای شخصی فعال می‌شود.</p></section>
-<section class="card"><div class="head"><b>اطلاعات زنده TSETMC</b><span class="tag" id="dataTag">منتظر دریافت</span></div><p class="hint">فقط نمادهای منطبق با دو گزینه روشن «سهام» و «فرابورس - پایه» نمایش داده می‌شوند.</p><div class="tablewrap"><table><thead><tr><th>نماد</th><th>آخرین قیمت</th><th>قیمت پایانی</th><th>حجم</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">هنوز داده‌ای دریافت نشده است.</td></tr></tbody></table></div></section>
+<section class="card"><div class="head"><b>اطلاعات زنده TSETMC</b><span class="tag" id="dataTag">منتظر دریافت</span></div><p class="hint">نمادهای هر گروهی که انتخاب کنی نمایش داده می‌شوند؛ روشن بودن هم‌زمان دو گزینه باعث محدود شدن یکی به دیگری نمی‌شود.</p><div class="tablewrap"><table><thead><tr><th>نماد</th><th>آخرین قیمت</th><th>قیمت پایانی</th><th>حجم</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">هنوز داده‌ای دریافت نشده است.</td></tr></tbody></table></div></section>
 <div class="foot">آزمایش دریافت حتی خارج از ساعت معاملات ممکن است؛ پایش فقط هنگام باز بودن و فعال بودن این صفحه انجام می‌شود.</div>
 </main>
 <script>
@@ -38,9 +38,10 @@
     return rawRows(d).filter(function(x){
       var flow=Number(x.flow!==undefined?x.flow:x.Flow);
       var kind=Number(x.yval!==undefined?x.yval:(x.yVal!==undefined?x.yVal:x.YVal));
-      var stockMatch=stockOn && kind===309 && (!baseOn || flow===4);
+      var stockMatch=stockOn && kind===309;
+      var baseMatch=baseOn && flow===4;
       var fundMatch=fundsOn && (flow===18 || kind===305 || kind===380);
-      return stockMatch || fundMatch;
+      return stockMatch || baseMatch || fundMatch;
     }).map(function(x){
       return {name:x.lva||x.lVal18AFC||x.symbol||x.instrumentName||x.name||'',last:x.pl||x.pDrCotVal||x.lastPrice,close:x.pc||x.pClosing||x.closePrice,volume:x.qt||x.qTotTran5J||x.volume};
     }).filter(function(x){return String(x.name).trim().length>0;});
