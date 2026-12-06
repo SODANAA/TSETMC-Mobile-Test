@@ -25,10 +25,9 @@
 <button type="button" class="importFilterBtn" id="importFilters">وارد کردن فایل پشتیبان فیلترها</button>
 <p class="hint filter-feedback" id="filterFeedback" aria-live="polite">برای انتقال فیلترهای قبلی، فایل پشتیبان JSON افزونه را وارد کن.</p>
 <div class="filter-list" id="filterList"><div class="empty">هنوز فیلتر وارد نشده است.</div></div>
-<button type="button" class="primary" id="prepareMonitor">⬇ آماده‌سازی فایل فیلترها</button>
 <button type="button" class="secondary" id="startMonitor">▶ شروع پایش در TSETMC</button>
-<p class="hint" id="monitorHelp">ابتدا فایل فیلترها را دریافت کن؛ سپس در صفحه TSETMC نشانک Safari را لمس کن و فایل را انتخاب کن.</p>
-<div style="background:#101923;border-radius:10px;padding:10px;margin-top:8px"><b style="font-size:12px">کد نشانک Safari (یک‌بار ذخیره شود)</b><textarea id="bookmarkletCode" readonly rows="3" dir="ltr" style="width:100%;margin-top:7px;background:#0b1118;color:#9fe6c5;border:1px solid #345;border-radius:8px;padding:8px;font-size:11px;word-break:break-all">javascript:(function(){var s=document.createElement('script');s.src='https://mortzatabatabaei57.github.io/TSETMC-Mobile-Test/monitor.js?v=6';document.head.appendChild(s)})()</textarea><button type="button" class="secondary" id="copyBookmarklet">کپی کد نشانک</button></div>
+<p class="hint" id="monitorHelp">فیلترهای روشن مستقیم به صفحه TSETMC منتقل می‌شوند؛ دانلود و انتخاب فایل لازم نیست. پس از باز شدن صفحه، نشانک Safari را لمس کن.</p>
+<div style="background:#101923;border-radius:10px;padding:10px;margin-top:8px"><b style="font-size:12px">کد نشانک Safari (یک‌بار ذخیره شود)</b><textarea id="bookmarkletCode" readonly rows="3" dir="ltr" style="width:100%;margin-top:7px;background:#0b1118;color:#9fe6c5;border:1px solid #345;border-radius:8px;padding:8px;font-size:11px;word-break:break-all">javascript:(function(){var s=document.createElement('script');s.src='https://mortzatabatabaei57.github.io/TSETMC-Mobile-Test/monitor.js?v=7';document.head.appendChild(s)})()</textarea><button type="button" class="secondary" id="copyBookmarklet">کپی کد نشانک</button></div>
 </section>
 <section class="card"><div class="head"><b>تنظیمات هشدار</b><span class="tag">روی همین دستگاه</span></div><label class="switch"><span>هشدار صوتی</span><input id="sound" type="checkbox" checked></label><button class="secondary" id="test">تست صدا</button><p class="hint">برای فعال‌سازی صدا، یک بار دکمه تست صدا را لمس کن. هشدار ورود و خروج پس از انتقال و اتصال فیلترهای شخصی فعال می‌شود.</p></section>
 <section class="card"><div class="head"><b>اطلاعات زنده TSETMC</b><span class="tag" id="dataTag">منتظر دریافت</span></div><p class="hint">نمادهای هر گروهی که انتخاب کنی نمایش داده می‌شوند؛ روشن بودن هم‌زمان دو گزینه باعث محدود شدن یکی به دیگری نمی‌شود.</p><div class="tablewrap"><table><thead><tr><th>نماد</th><th>آخرین قیمت</th><th>قیمت پایانی</th><th>حجم</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">هنوز داده‌ای دریافت نشده است.</td></tr></tbody></table></div></section>
@@ -137,18 +136,16 @@
     el('startMonitor').addEventListener('click',function(){
       var active=savedFilters.filter(function(f){return f&&f.enabled!==false&&f.name&&f.code;});
       if(!active.length){el('monitorHelp').textContent='ابتدا دست‌کم یک فیلتر را روشن کن.';return;}
-      var tab=window.open('https://old.tsetmc.com/Loader.aspx?ParTree=15131F#','_blank');
-      el('monitorHelp').textContent=tab?'صفحه TSETMC در زبانه جدید باز شد. در همان زبانه نشانک «پایشگر موبایل» را لمس کن و فایل فیلترها را از Files انتخاب کن.':'مرورگر اجازه باز کردن زبانه جدید نداد؛ ابتدا صفحه TSETMC را دستی باز کن، سپس نشانک را لمس کن.';
-    });
-    el('prepareMonitor').addEventListener('click',function(){
-      var active=savedFilters.filter(function(f){return f&&f.enabled!==false&&f.name&&f.code;});
-      if(!active.length){el('monitorHelp').textContent='هیچ فیلتر روشنی وجود ندارد. ابتدا دست‌کم یک فیلتر را روشن کن.';return;}
-      var backup={format:'TSETMC-Smart-Watch-Backup',version:5,exportedAt:new Date().toISOString(),filters:active};
-      var blob=new Blob([JSON.stringify(backup)],{type:'application/json;charset=utf-8'});
-      var url=URL.createObjectURL(blob),a=document.createElement('a');
-      a.href=url;a.download='tsetmc-mobile-filters.json';document.body.appendChild(a);a.click();a.remove();
-      setTimeout(function(){URL.revokeObjectURL(url);},30000);
-      el('monitorHelp').textContent=active.length.toLocaleString('fa-IR')+' فیلتر در فایل پشتیبان ذخیره شد. حالا صفحه TSETMC را باز کن و نشانک «پایشگر موبایل» را لمس کن؛ سپس همین فایل را از Files انتخاب کن.';
+      try{
+        var bytes=new TextEncoder().encode(JSON.stringify(active));
+        var binary='';
+        for(var i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+        var encoded=btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+        var target='https://old.tsetmc.com/Loader.aspx?ParTree=15131F#tsw='+encoded;
+        if(target.length>120000){el('monitorHelp').textContent='حجم فیلترها برای انتقال مستقیم زیاد است؛ تعداد فیلترهای روشن را کمتر کن.';return;}
+        var tab=window.open(target,'_blank');
+        el('monitorHelp').textContent=tab?'فیلترها مستقیم منتقل شدند؛ دانلود و انتخاب فایل لازم نیست. در زبانه TSETMC فقط نشانک «پایشگر موبایل» را لمس کن.':'مرورگر زبانه جدید را باز نکرد؛ اجازه بازشدن پنجره را بده و دوباره بزن.';
+      }catch(e){el('monitorHelp').textContent='انتقال مستقیم فیلترها انجام نشد: '+e.message;}
     });
   }
   function loadMobileFilters(){
