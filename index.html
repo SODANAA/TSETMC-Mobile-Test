@@ -7,7 +7,7 @@
 <title>دیده‌بان هوشمند TSETMC</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1118;color:#edf3f7;font-family:Tahoma,Arial,sans-serif;line-height:1.8}.app{max-width:760px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 18px}.brand{font-weight:700;font-size:19px}.sub,.muted,small,.hint{color:#9aabba}.sub{font-size:11px;direction:ltr}.pill,.tag{border:1px solid #345044;border-radius:20px;padding:4px 10px;color:#8fe0b8;font-size:12px}.card{background:#151f2a;border:1px solid #293847;border-radius:16px;padding:16px;margin:12px 0}.head{display:flex;justify-content:space-between;align-items:center;gap:8px}.clock{font-variant-numeric:tabular-nums;direction:ltr}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#101923;border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:21px}button{border:0;border-radius:11px;padding:13px 15px;font:inherit;font-weight:bold;width:100%;margin-top:8px}button.primary{background:#20bd83;color:#06251b}button.secondary{background:#2b3947;color:#e8eef3}button:disabled{opacity:.45}.switch{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #293847}input{accent-color:#20bd83;width:20px;height:20px}.hint{font-size:12px}.status{font-weight:bold}.tablewrap{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}th,td{padding:9px 7px;border-bottom:1px solid #293847;text-align:right}th{color:#9aabba;position:sticky;top:0;background:#151f2a}.ltr{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}.ok{color:#8fe0b8}.bad{color:#ff9b9b}.empty{text-align:center;color:#9aabba;padding:20px}input#symbolSearch{outline:none}input#symbolSearch:focus{border-color:#20bd83!important}.searchBtn{width:100%;margin-top:7px;padding:10px;border:1px solid #345;background:#2b3947;color:#e8eef3;border-radius:10px;font:inherit;font-weight:bold}.foot{text-align:center;color:#758696;font-size:11px;padding:15px}
-</style></head>
+.filter-list{display:grid;gap:7px;margin-top:10px}.filter-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;background:#101923;border:1px solid #293847;border-radius:10px;text-align:right}.filter-row .slot{display:grid;gap:1px;min-width:0}.filter-row .name{font-weight:bold;overflow-wrap:anywhere}.filter-row small{color:#9aabba;font-size:11px}.filter-row input{width:20px;height:20px;flex-shrink:0;margin:0}.filter-row.empty{opacity:.62}.filter-row.empty .name{font-weight:normal}.filter-row.empty .empty-mark{color:#758696}.filter-feedback{min-height:1.7em;margin:8px 0 0}.importFilterBtn{width:100%;margin-top:8px;padding:10px;border:1px solid #345;background:#2b3947;color:#e8eef3;border-radius:10px;font:inherit;font-weight:bold}</style></head>
 <body><main class="app">
 <header class="top"><div><div class="brand">دیده‌بان هوشمند TSETMC</div><div class="sub">MOBILE DIRECT CONNECTION · TEST BUILD 2.2</div></div><span class="pill" id="pill">آماده</span></header>
 <section class="card"><div class="head"><b>وضعیت بازار تهران</b><span class="clock" id="clock">--:--:--</span></div><h3 id="marketTitle">در حال بررسی ساعت بازار</h3><div class="muted">ساعت مبنا: یکشنبه تا پنجشنبه، ۰۹:۰۰ تا ۱۲:۳۰</div></section>
@@ -18,6 +18,14 @@
 <label class="switch"><span>صندوق سرمایه‌گذاری</span><input id="investmentFunds" type="checkbox"></label>
 <p class="hint">«سهام» شامل بازار بورس (flow=1) و «فرابورس - پایه» شامل فرابورس (flow=2) و بازار پایه (flow=4) است. این گروه‌ها مستقل از هم فیلتر می‌شوند. صندوق‌های سرمایه‌گذاری اختیاری‌اند.</p></section>
 <section class="card"><div class="head"><b>فهرست نمادهای واردشده از TSETMC</b><span class="tag" id="symbolBankCount">در حال بررسی</span></div><p class="hint">این فهرست از صفحه دیده‌بان TSETMC وارد شده و روی همین مرورگر ذخیره است.</p><input id="symbolSearch" type="search" placeholder="جست‌وجوی نام نماد..." autocomplete="off" style="width:100%;padding:12px;border-radius:10px;border:1px solid #345;background:#101923;color:#edf3f7;font:inherit"><button type="button" class="searchBtn" id="searchButton">جست‌وجو</button><p class="hint" id="searchFeedback" aria-live="polite">با نوشتن نام نماد، نتایج خودکار فیلتر می‌شوند.</p><div class="tablewrap" style="margin-top:10px;max-height:300px"><table><thead><tr><th>ردیف</th><th>نام نماد</th><th>شناسه</th></tr></thead><tbody id="symbolBankRows"><tr><td colspan="3" class="empty">فهرست هنوز بارگذاری نشده است.</td></tr></tbody></table></div><p class="hint" id="symbolBankHint">اگر فهرست خالی بود، صفحه ورود فهرست را دوباره از داخل دیده‌بان اجرا کن.</p></section>
+<section class="card">
+<div class="head"><b>فیلترهای پایش</b><span class="tag" id="filterCount">۰ از ۲۰</span></div>
+<p class="hint">تا ۲۰ فیلتر در این بخش نگهداری می‌شود. فقط نام فیلتر و کلید روشن/خاموش دیده می‌شود؛ کدها نمایش داده نمی‌شوند.</p>
+<input id="filterImport" type="file" accept=".json,application/json" style="display:none">
+<button type="button" class="importFilterBtn" id="importFilters">وارد کردن فایل پشتیبان فیلترها</button>
+<p class="hint filter-feedback" id="filterFeedback" aria-live="polite">برای انتقال فیلترهای قبلی، فایل پشتیبان JSON افزونه را وارد کن.</p>
+<div class="filter-list" id="filterList"><div class="empty">هنوز فیلتر وارد نشده است.</div></div>
+</section>
 <section class="card"><div class="head"><b>تنظیمات هشدار</b><span class="tag">روی همین دستگاه</span></div><label class="switch"><span>هشدار صوتی</span><input id="sound" type="checkbox" checked></label><button class="secondary" id="test">تست صدا</button><p class="hint">برای فعال‌سازی صدا، یک بار دکمه تست صدا را لمس کن. هشدار ورود و خروج پس از انتقال و اتصال فیلترهای شخصی فعال می‌شود.</p></section>
 <section class="card"><div class="head"><b>اطلاعات زنده TSETMC</b><span class="tag" id="dataTag">منتظر دریافت</span></div><p class="hint">نمادهای هر گروهی که انتخاب کنی نمایش داده می‌شوند؛ روشن بودن هم‌زمان دو گزینه باعث محدود شدن یکی به دیگری نمی‌شود.</p><div class="tablewrap"><table><thead><tr><th>نماد</th><th>آخرین قیمت</th><th>قیمت پایانی</th><th>حجم</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">هنوز داده‌ای دریافت نشده است.</td></tr></tbody></table></div></section>
 <div class="foot">آزمایش دریافت حتی خارج از ساعت معاملات ممکن است؛ پایش فقط هنگام باز بودن و فعال بودن این صفحه انجام می‌شود.</div>
@@ -89,6 +97,66 @@
     var feedback=el('searchFeedback');
     if(feedback)feedback.textContent=q?(found.length.toLocaleString('fa-IR')+' نتیجه از '+importedSymbols.length.toLocaleString('fa-IR')+' نماد پیدا شد.'):(importedSymbols.length.toLocaleString('fa-IR')+' نماد در فهرست؛ نام نماد را بنویس.');
   }
+  var savedFilters=[];
+  function saveMobileFilters(){try{localStorage.setItem('tsetmc_mobile_filters_v1',JSON.stringify(savedFilters));}catch(e){el('filterFeedback').textContent='ذخیره فیلترها ممکن نشد: '+e.message;}}
+  function renderMobileFilters(){
+    var host=el('filterList');
+    el('filterCount').textContent=savedFilters.length.toLocaleString('fa-IR')+' از ۲۰';
+    var html='';
+    for(var i=0;i<20;i++){
+      var f=savedFilters[i];
+      if(f){
+        var name=String(f.name||'').replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});
+        var enabled=f.enabled!==false;
+        html+='<label class="filter-row"><span class="slot"><span class="name">'+(i+1).toLocaleString('fa-IR')+'. '+name+'</span><small>'+(enabled?'فعال':'غیرفعال')+'</small></span><input type="checkbox" data-filter-index="'+i+'" '+(enabled?'checked':'')+' aria-label="فعال یا غیرفعال کردن فیلتر"></label>';
+      }else{
+        html+='<div class="filter-row empty"><span class="slot"><span class="name">جایگاه '+(i+1).toLocaleString('fa-IR')+' ـ خالی</span><small>برای فیلتر بعدی رزرو شده</small></span><span class="empty-mark">—</span></div>';
+      }
+    }
+    host.innerHTML=html;
+    host.querySelectorAll('input[data-filter-index]').forEach(function(input){
+      input.addEventListener('change',function(){
+        var index=Number(this.getAttribute('data-filter-index'));
+        if(!savedFilters[index])return;
+        savedFilters[index].enabled=this.checked;
+        this.parentElement.querySelector('small').textContent=this.checked?'فعال':'غیرفعال';
+        saveMobileFilters();
+      });
+    });
+  }
+  function loadMobileFilters(){
+    try{
+      var saved=JSON.parse(localStorage.getItem('tsetmc_mobile_filters_v1')||'[]');
+      savedFilters=Array.isArray(saved)?saved.filter(function(x){return x&&typeof x.name==='string'&&typeof x.code==='string';}).slice(0,20):[];
+    }catch(e){savedFilters=[];}
+    el('importFilters').addEventListener('click',function(){el('filterImport').click();});
+    el('filterImport').addEventListener('change',async function(){
+      var file=this.files&&this.files[0];if(!file)return;
+      try{
+        var data=JSON.parse(await file.text());
+        var incoming=Array.isArray(data)?data:(data&&Array.isArray(data.filters)?data.filters:[]);
+        incoming=incoming.filter(function(x){return x&&typeof x.name==='string'&&x.name.trim()&&typeof x.code==='string'&&x.code.trim();});
+        if(!incoming.length)throw new Error('در فایل، فیلتر دارای نام و کد پیدا نشد.');
+        var added=0,updated=0,full=0;
+        incoming.forEach(function(item,index){
+          var copy=Object.assign({},item,{name:item.name.trim(),id:String(item.id||('import-'+Date.now()+'-'+index))});
+          var existing=savedFilters.findIndex(function(old){return old.id&&String(old.id)===copy.id;});
+          if(existing<0)existing=savedFilters.findIndex(function(old){return old.name===copy.name;});
+          if(existing>=0){
+            copy.enabled=savedFilters[existing].enabled!==false;
+            savedFilters[existing]=Object.assign({},savedFilters[existing],copy);updated++;
+          }else if(savedFilters.length<20){
+            copy.enabled=typeof item.enabled==='boolean'?item.enabled:(typeof item.alertEnabled==='boolean'?item.alertEnabled:true);
+            savedFilters.push(copy);added++;
+          }else full++;
+        });
+        saveMobileFilters();renderMobileFilters();
+        el('filterFeedback').textContent=added.toLocaleString('fa-IR')+' فیلتر جدید وارد شد؛ '+updated.toLocaleString('fa-IR')+' فیلتر به‌روزرسانی شد.'+(full?' ظرفیت تکمیل بود و '+full.toLocaleString('fa-IR')+' مورد وارد نشد.':'');
+      }catch(e){el('filterFeedback').textContent='فایل قابل خواندن نیست: '+e.message;}
+      this.value='';
+    });
+    renderMobileFilters();
+  }
   function tehran(){try{var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tehran',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=x.value;});return o;}catch(e){return {hour:'--',minute:'--',second:'--'};}}
   function clock(){var p=tehran();setText('clock',p.hour+':'+p.minute+':'+p.second);}
   function stop(msg){
@@ -134,6 +202,7 @@
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')stop('با خارج شدن از صفحه، دریافت متوقف شد.');});
   window.addEventListener('pagehide',function(){stop('صفحه بسته شد.');});
   loadSymbolBank();
+  loadMobileFilters();
   clock();setInterval(clock,1000);
 })();
 </script></body></html>
