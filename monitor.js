@@ -221,26 +221,22 @@
   eventLine('فیلترهای فعال: ' + filters.length + ' · نام همه فیلترها در پنل نمایش داده شد.', '#9fe6c5');
   cycle(); timer = setInterval(cycle, 12000);
   }
-  var picker = document.createElement('input');
-  picker.type = 'file'; picker.accept = '.json,application/json';
-  picker.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0';
-  var choose = document.createElement('button');
-  choose.type = 'button'; choose.textContent = '📂 انتخاب فایل پشتیبان';
-  choose.style.cssText = 'position:fixed;z-index:2147483647;top:18%;left:5%;width:90%;padding:18px;background:#087f5b;color:#fff;border:2px solid #fff;border-radius:12px;font-size:18px;font-weight:bold;box-shadow:0 4px 18px #0008';
-  choose.addEventListener('click', function () { picker.click(); });
-  picker.addEventListener('change', function () {
-    var file = picker.files && picker.files[0]; if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function () {
-      try {
-        var data = JSON.parse(String(reader.result || ''));
-        var filters = Array.isArray(data) ? data : (data && Array.isArray(data.filters) ? data.filters : []);
-        choose.remove(); picker.remove(); startMonitor(filters);
-      } catch (e) { alert('فایل پشتیبان قابل خواندن نیست: ' + e.message); choose.remove(); picker.remove(); window.__tswMobileMonitor = false; }
-    };
-    reader.onerror = function () { alert('خواندن فایل ممکن نشد.'); choose.remove(); picker.remove(); window.__tswMobileMonitor = false; };
-    reader.readAsText(file);
-  });
-  document.documentElement.appendChild(picker);
-  document.documentElement.appendChild(choose);
+  // Filter data is carried in the TSETMC URL fragment by the mobile dashboard.
+  // Fragments are not sent to TSETMC servers; the bookmarklet reads them locally.
+  try {
+    var fragment = String(location.hash || '');
+    var match = fragment.match(/^#tsw=([A-Za-z0-9_-]+)$/);
+    if (!match) throw new Error('اطلاعات فیلتر همراه لینک نیست. از دکمه «شروع پایش» در سایت موبایل استفاده کن.');
+    var base64 = match[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (base64.length % 4) base64 += '=';
+    var binary = atob(base64), bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    var data = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    var filters = Array.isArray(data) ? data : (data && Array.isArray(data.filters) ? data.filters : []);
+    if (!filters.length) throw new Error('هیچ فیلتر معتبری در لینک پیدا نشد.');
+    startMonitor(filters);
+  } catch (e) {
+    alert('دریافت خودکار فیلترها انجام نشد: ' + (e.message || e));
+    window.__tswMobileMonitor = false;
+  }
 })();
