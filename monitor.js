@@ -26,7 +26,7 @@
     var old = document.getElementById('tsw-mobile-panel'); if (old) old.remove();
     var root = document.createElement('div'); root.id = 'tsw-mobile-panel';
     root.style.cssText = 'position:fixed;z-index:2147483647;left:8px;right:8px;bottom:8px;max-height:42vh;overflow:auto;background:#101923;color:#edf3f7;border:2px solid #20bd83;border-radius:13px;padding:10px;font:13px Tahoma,Arial;box-shadow:0 3px 22px #000b;direction:rtl';
-    root.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>پایشگر موبایل TSETMC</b><button id="tsw-stop" style="background:#a33;color:white;border:0;border-radius:7px;padding:7px 12px">توقف</button></div><div id="tsw-status" style="padding:6px 0;color:#9fe6c5">آماده‌سازی...</div><div id="tsw-events"></div>';
+    root.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>پایشگر موبایل TSETMC</b><button id="tsw-stop" style="background:#a33;color:white;border:0;border-radius:7px;padding:7px 12px">توقف</button></div><div id="tsw-status" style="padding:6px 0;color:#9fe6c5">آماده‌سازی...</div><div id="tsw-results" style="display:grid;gap:8px;margin-top:8px"></div><div id="tsw-events"></div>';
     document.documentElement.appendChild(root);
     root.querySelector('#tsw-stop').onclick = stop;
     return root;
@@ -140,47 +140,41 @@
     await sleep(1200);
     return { ok: true, message: 'فیلتر ثبت و انتخاب شد.' };
   }
-  function symbolName(row) {
+  function symbolInfo(row) {
     var cells = Array.from(row.querySelectorAll('td,[role="cell"],.t0c')).filter(visible);
-    var compact = cells.map(function (c) { return norm(c.innerText || c.textContent); })
-      .filter(function (t) { return t && t.length <= 16 && !/\s/.test(t) && /[آ-یA-Za-z]/.test(t); });
-    return compact.sort(function (a, b) { return a.length - b.length; })[0] || '';
+    var compact = cells.map(function (c) { return norm(c.innerText || c.textContent); }).filter(function (t) { return t && t.length <= 20 && !/\s/.test(t) && /[آ-یA-Za-z]/.test(t); });
+    var name = compact.sort(function (a,b) { return a.length-b.length; })[0] || "";
+    if (!name) return null;
+    var id = "", links = Array.from(row.querySelectorAll("a[href]"));
+    links.some(function(a) { var m = (a.getAttribute("href") || "").match(/(?:instInfo\/|i=)(\d{8,})/i); if (m) { id=m[1]; return true; } return false; });
+    if (!id) ["data-inscode","data-id","inscode","instrumentid"].some(function(k) { var v=row.getAttribute(k); if(v && /^\d{8,}$/.test(v)){id=v;return true;} return false; });
+    return {name:name,id:id};
   }
   function snapshot() {
-    var rows = Array.from(document.querySelectorAll('tr,[role="row"],#main > div[id]')).filter(visible);
-    var map = new Map();
-    rows.forEach(function (row) {
-      var name = symbolName(row); if (!name) return;
-      var key = norm(name); map.set(key, name);
-    });
-    if (map.size) return { valid: true, rows: map };
-    var scope = document.querySelector('#main') || document.querySelector('#MarketWatch');
-    if (scope && /موردی\s+یافت\s+نشد|رکوردی\s+وجود\s+ندارد|هیچ\s+نمادی\s+یافت\s+نشد/.test(norm(scope.innerText))) return { valid: true, rows: map };
-    return { valid: false, rows: map };
+    var rows = Array.from(document.querySelectorAll('tr,[role="row"],#main > div[id]')).filter(visible), map = new Map();
+    rows.forEach(function(row) { var info=symbolInfo(row); if(info) map.set(norm(info.name),info); });
+    if(map.size) return {valid:true,rows:map};
+    var scope=document.querySelector("#main") || document.querySelector("#MarketWatch");
+    if(scope && /موردی\s+یافت\s+نشد|رکوردی\s+وجود\s+ندارد|هیچ\s+نمادی\s+یافت\s+نشد/.test(norm(scope.innerText))) return {valid:true,rows:map};
+    return {valid:false,rows:map};
   }
-  function compare(f, snap) {
-    if (!snap.valid) return;
-    var id = String(f.id || f.name), st = state.get(id);
-    var names = snap.rows;
-    if (!st) { state.set(id, { baseline: new Set(names.keys()), pending: new Map(), scans: 1 }); status('خط مبنا برای «' + f.name + '» ثبت شد (' + names.size + ' نماد).'); return; }
+  function renderResults(f,snap) {
+    var host=ui.querySelector("#tsw-results"); if(!host) return;
+    var key=String(f.id || f.name), card=Array.from(host.children).find(function(x){return x.getAttribute("data-filter-key")===key;});
+    if(!card){card=document.createElement("section");card.setAttribute("data-filter-key",key);card.style.cssText="background:#172431;border:1px solid #345044;border-radius:10px;padding:8px";host.appendChild(card);}
+    var heading=document.createElement("div"); heading.textContent=f.name+" · "+snap.rows.size+" نماد"; heading.style.cssText="font-weight:bold;color:#9fe6c5;margin-bottom:6px";
+    var chips=document.createElement("div"); chips.style.cssText="display:flex;flex-wrap:wrap;gap:6px";
+    snap.rows.forEach(function(info){var a=document.createElement(info.id?"a":"span");a.textContent=info.name;a.style.cssText="display:inline-block;padding:5px 9px;border:1px solid #456;border-radius:7px;background:#0d1721;color:#8fd3ff;text-decoration:none;font-weight:bold";if(info.id){a.href="https://www.tsetmc.com/instInfo/"+encodeURIComponent(info.id);a.target="_blank";a.rel="noopener noreferrer";}chips.appendChild(a);});
+    card.replaceChildren(heading,chips);
+  }
+  function compare(f,snap){
+    if(!snap.valid)return;
+    var id=String(f.id||f.name),st=state.get(id),names=snap.rows;
+    if(!st){state.set(id,{baseline:new Set(names.keys()),pending:new Map(),scans:1});renderResults(f,snap);status("خط مبنا برای «"+f.name+"» ثبت شد ("+names.size+" نماد).");return;}
     st.scans++;
-    names.forEach(function (name, key) {
-      if (!st.baseline.has(key)) {
-        st.baseline.add(key); st.pending.delete(key);
-        eventLine('ورود · ' + name + ' · ' + f.name, '#70e0a9'); beep();
-      } else st.pending.delete(key);
-    });
-    st.baseline.forEach(function (key) {
-      if (!names.has(key)) {
-        var p = st.pending.get(key) || { count: 0, name: key };
-        p.count++; st.pending.set(key, p);
-        if (p.count >= 3) {
-          st.baseline.delete(key); st.pending.delete(key);
-          eventLine('خروج · ' + p.name + ' · ' + f.name, '#ff9999'); beep();
-        }
-      }
-    });
-    status('فیلتر «' + f.name + '» · ' + names.size + ' نماد · دور ' + st.scans);
+    names.forEach(function(info,key){if(!st.baseline.has(key)){st.baseline.add(key);st.pending.delete(key);eventLine("ورود · "+info.name+" · "+f.name,"#70e0a9");beep();}else st.pending.delete(key);});
+    st.baseline.forEach(function(key){if(!names.has(key)){var p=st.pending.get(key)||{count:0,name:key};p.count++;st.pending.set(key,p);if(p.count>=3){st.baseline.delete(key);st.pending.delete(key);eventLine("خروج · "+p.name+" · "+f.name,"#ff9999");beep();}}});
+    renderResults(f,snap);status("فیلتر «"+f.name+"» · "+names.size+" نماد · دور "+st.scans);
   }
   async function cycle() {
     if (stopped || busy) return; busy = true;
