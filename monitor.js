@@ -5,16 +5,11 @@
     alert('پایشگر قبلاً فعال شده است.');
     return;
   }
-  function decodePayload() {
-    var m = location.hash.match(/(?:#|[&;])tsw=([^&]+)/);
-    if (!m) throw new Error('اطلاعات فیلترها در پیوند دیده‌بان پیدا نشد. ابتدا از سایت موبایل دکمه شروع پایش را بزن.');
-    var raw = decodeURIComponent(m[1]);
-    return JSON.parse(decodeURIComponent(escape(atob(raw))));
-  }
-  var filters = decodePayload().filter(function (f) {
+  function startMonitor(filters) {
+  filters = (Array.isArray(filters) ? filters : []).filter(function (f) {
     return f && f.enabled !== false && f.name && f.code;
   }).slice(0, 20);
-  if (!filters.length) throw new Error('هیچ فیلتر فعالی در پیوند وجود ندارد.');
+  if (!filters.length) { alert('در فایل هیچ فیلتر فعالی پیدا نشد.'); return; }
   window.__tswMobileMonitor = true;
   var stopped = false, busy = false, timer = null, state = new Map(), currentIndex = 0;
   var norm = function (s) {
@@ -173,4 +168,23 @@
   }
   eventLine('فیلترهای فعال: ' + filters.length + ' · پایش با تناوب چرخشی شروع شد.', '#9fe6c5');
   cycle(); timer = setInterval(cycle, 12000);
+  }
+  var picker = document.createElement('input');
+  picker.type = 'file'; picker.accept = '.json,application/json';
+  picker.style.cssText = 'position:fixed;z-index:2147483647;top:15%;left:5%;width:90%;padding:12px;background:#fff;color:#111;border:3px solid #20bd83;border-radius:10px';
+  picker.addEventListener('change', function () {
+    var file = picker.files && picker.files[0]; if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(String(reader.result || ''));
+        var filters = Array.isArray(data) ? data : (data && Array.isArray(data.filters) ? data.filters : []);
+        picker.remove(); startMonitor(filters);
+      } catch (e) { alert('فایل پشتیبان قابل خواندن نیست: ' + e.message); picker.remove(); window.__tswMobileMonitor = false; }
+    };
+    reader.onerror = function () { alert('خواندن فایل ممکن نشد.'); picker.remove(); window.__tswMobileMonitor = false; };
+    reader.readAsText(file);
+  });
+  document.documentElement.appendChild(picker);
+  alert('حالا فایل پشتیبان فیلترها را از برنامه Files انتخاب کن.');
 })();
