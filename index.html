@@ -26,6 +26,7 @@
 <p class="hint filter-feedback" id="filterFeedback" aria-live="polite">برای انتقال فیلترهای قبلی، فایل پشتیبان JSON افزونه را وارد کن.</p>
 <div class="filter-list" id="filterList"><div class="empty">هنوز فیلتر وارد نشده است.</div></div>
 <button type="button" class="primary" id="prepareMonitor">⬇ آماده‌سازی فایل فیلترها</button>
+<button type="button" class="secondary" id="startMonitor">▶ شروع پایش در TSETMC</button>
 <p class="hint" id="monitorHelp">ابتدا فایل فیلترها را دریافت کن؛ سپس در صفحه TSETMC نشانک Safari را لمس کن و فایل را انتخاب کن.</p>
 <div style="background:#101923;border-radius:10px;padding:10px;margin-top:8px"><b style="font-size:12px">کد نشانک Safari (یک‌بار ذخیره شود)</b><textarea id="bookmarkletCode" readonly rows="3" dir="ltr" style="width:100%;margin-top:7px;background:#0b1118;color:#9fe6c5;border:1px solid #345;border-radius:8px;padding:8px;font-size:11px;word-break:break-all">javascript:(function(){var s=document.createElement('script');s.src='https://mortzatabatabaei57.github.io/TSETMC-Mobile-Test/monitor.js?v=5';document.head.appendChild(s)})()</textarea><button type="button" class="secondary" id="copyBookmarklet">کپی کد نشانک</button></div>
 </section>
@@ -132,6 +133,12 @@
     el('copyBookmarklet').addEventListener('click',async function(){
       try{await navigator.clipboard.writeText(code);el('monitorHelp').textContent='کد نشانک کپی شد. در Safari یک نشانک بساز و نشانی آن را با این کد جایگزین کن.';}
       catch(e){el('monitorHelp').textContent='کپی خودکار ممکن نشد؛ کد بالا را کامل انتخاب و کپی کن.';}
+    });
+    el('startMonitor').addEventListener('click',function(){
+      var active=savedFilters.filter(function(f){return f&&f.enabled!==false&&f.name&&f.code;});
+      if(!active.length){el('monitorHelp').textContent='ابتدا دست‌کم یک فیلتر را روشن کن.';return;}
+      var tab=window.open('https://old.tsetmc.com/Loader.aspx?ParTree=15131F#','_blank');
+      el('monitorHelp').textContent=tab?'صفحه TSETMC در زبانه جدید باز شد. در همان زبانه نشانک «پایشگر موبایل» را لمس کن و فایل فیلترها را از Files انتخاب کن.':'مرورگر اجازه باز کردن زبانه جدید نداد؛ ابتدا صفحه TSETMC را دستی باز کن، سپس نشانک را لمس کن.';
     });
     el('prepareMonitor').addEventListener('click',function(){
       var active=savedFilters.filter(function(f){return f&&f.enabled!==false&&f.name&&f.code;});
