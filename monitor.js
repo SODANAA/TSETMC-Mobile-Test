@@ -1,0 +1,176 @@
+/* TSETMC Mobile Monitor - Safari bookmarklet loader */
+(function () {
+  'use strict';
+  if (window.__tswMobileMonitor) {
+    alert('پایشگر قبلاً فعال شده است.');
+    return;
+  }
+  function decodePayload() {
+    var m = location.hash.match(/(?:^|[&;])tsw=([^&]+)/);
+    if (!m) throw new Error('اطلاعات فیلترها در پیوند دیده‌بان پیدا نشد. ابتدا از سایت موبایل دکمه شروع پایش را بزن.');
+    var raw = decodeURIComponent(m[1]);
+    return JSON.parse(decodeURIComponent(escape(atob(raw))));
+  }
+  var filters = decodePayload().filter(function (f) {
+    return f && f.enabled !== false && f.name && f.code;
+  }).slice(0, 20);
+  if (!filters.length) throw new Error('هیچ فیلتر فعالی در پیوند وجود ندارد.');
+  window.__tswMobileMonitor = true;
+  var stopped = false, busy = false, timer = null, state = new Map(), currentIndex = 0;
+  var norm = function (s) {
+    return String(s || '').normalize('NFKC').replace(/[\u200c\u200d\u200e\u200f\ufeff]/g, '')
+      .replace(/[\u064b-\u065f\u0670ـ]/g, '').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
+  };
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var visible = function (el) {
+    if (!el) return false;
+    var r = el.getBoundingClientRect(), s = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden';
+  };
+  function panel() {
+    var old = document.getElementById('tsw-mobile-panel'); if (old) old.remove();
+    var root = document.createElement('div'); root.id = 'tsw-mobile-panel';
+    root.style.cssText = 'position:fixed;z-index:2147483647;left:8px;right:8px;bottom:8px;max-height:42vh;overflow:auto;background:#101923;color:#edf3f7;border:2px solid #20bd83;border-radius:13px;padding:10px;font:13px Tahoma,Arial;box-shadow:0 3px 22px #000b;direction:rtl';
+    root.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>پایشگر موبایل TSETMC</b><button id="tsw-stop" style="background:#a33;color:white;border:0;border-radius:7px;padding:7px 12px">توقف</button></div><div id="tsw-status" style="padding:6px 0;color:#9fe6c5">آماده‌سازی...</div><div id="tsw-events"></div>';
+    document.documentElement.appendChild(root);
+    root.querySelector('#tsw-stop').onclick = stop;
+    return root;
+  }
+  var ui = panel();
+  function status(s) { var e = ui.querySelector('#tsw-status'); if (e) e.textContent = s; }
+  function eventLine(s, color) {
+    var host = ui.querySelector('#tsw-events'); if (!host) return;
+    var row = document.createElement('div'); row.textContent = s;
+    row.style.cssText = 'padding:5px;border-top:1px solid #344;color:' + (color || '#edf3f7');
+    host.prepend(row);
+    while (host.children.length > 12) host.lastChild.remove();
+  }
+  function beep() {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext, c = new C(), o = c.createOscillator(), g = c.createGain();
+      o.frequency.value = 760; g.gain.value = .07; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .22);
+      setTimeout(function () { c.close(); }, 500);
+    } catch (e) {}
+  }
+  function findQueryButton() {
+    return document.querySelector('#SettingsDesc a.MwQuery') ||
+      Array.from(document.querySelectorAll('a')).find(function (a) { return /فیلتر|query/i.test((a.title || '') + ' ' + a.textContent); });
+  }
+  function findSaved(list, name) {
+    if (!list) return null;
+    var candidates = Array.from(list.querySelectorAll('div,a,li')).filter(function (el) {
+      return visible(el) && norm(el.innerText || el.textContent) === name;
+    });
+    return candidates.find(function (el) {
+      return !Array.from(el.children).some(function (c) { return norm(c.innerText || c.textContent) === name; });
+    }) || candidates[candidates.length - 1] || null;
+  }
+  function setValue(el, value) {
+    if (!el) return false;
+    el.focus();
+    var proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    var setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+    if (setter) setter.call(el, value); else el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+  async function waitFor(fn, timeout) {
+    var start = Date.now();
+    while (Date.now() - start < (timeout || 9000)) {
+      var v = fn(); if (v) return v; await sleep(160);
+    }
+    throw new Error('بخش فیلتر TSETMC پیدا نشد.');
+  }
+  async function executeFilter(f) {
+    var list = document.querySelector('#FilterIndex'), existing = findSaved(list, f.name);
+    if (existing) { existing.click(); await sleep(900); return; }
+    var editor = document.querySelector('#InputFilterCode');
+    if (!editor) {
+      var qb = findQueryButton(); if (!list && qb) qb.click();
+      list = await waitFor(function () { return document.querySelector('#FilterIndex'); });
+      existing = findSaved(list, f.name);
+      if (existing) { existing.click(); await sleep(900); return; }
+      editor = document.querySelector('#InputFilterCode');
+      if (!editor) {
+        var add = document.querySelector('#FilterIndex > .awesome.black');
+        if (!add) throw new Error('دکمه افزودن فیلتر پیدا نشد.');
+        add.click(); editor = await waitFor(function () { return document.querySelector('#InputFilterCode'); });
+      }
+    }
+    var nameInput = document.querySelector('#InputFilterName,#FilterName,#InputFilterTitle,#FilterTitle');
+    if (!nameInput) throw new Error('کادر نام فیلتر پیدا نشد؛ ذخیره متوقف شد.');
+    setValue(nameInput, f.name); setValue(editor, f.code);
+    var area = document.querySelector('#FilterContent') || editor.parentElement;
+    var labels = /^(ثبت|ذخیره|ذخیره تغییرات|تأیید|تایید|save|ok)$/i;
+    var save = area && Array.from(area.querySelectorAll('a,button,div,input')).find(function (el) {
+      var label = norm(el.innerText || el.textContent || el.value || el.title || el.getAttribute('aria-label'));
+      return visible(el) && labels.test(label);
+    });
+    if (!save) throw new Error('دکمه ذخیره قطعی پیدا نشد.');
+    save.click();
+    list = await waitFor(function () { return document.querySelector('#FilterIndex'); });
+    var match = await waitFor(function () { return findSaved(list, f.name); });
+    match.click(); await sleep(1200);
+  }
+  function symbolName(row) {
+    var cells = Array.from(row.querySelectorAll('td,[role="cell"],.t0c')).filter(visible);
+    var compact = cells.map(function (c) { return norm(c.innerText || c.textContent); })
+      .filter(function (t) { return t && t.length <= 16 && !/\s/.test(t) && /[آ-یA-Za-z]/.test(t); });
+    return compact.sort(function (a, b) { return a.length - b.length; })[0] || '';
+  }
+  function snapshot() {
+    var rows = Array.from(document.querySelectorAll('tr,[role="row"],#main > div[id]')).filter(visible);
+    var map = new Map();
+    rows.forEach(function (row) {
+      var name = symbolName(row); if (!name) return;
+      var key = norm(name); map.set(key, name);
+    });
+    if (map.size) return { valid: true, rows: map };
+    var scope = document.querySelector('#main') || document.querySelector('#MarketWatch');
+    if (scope && /موردی\s+یافت\s+نشد|رکوردی\s+وجود\s+ندارد|هیچ\s+نمادی\s+یافت\s+نشد/.test(norm(scope.innerText))) return { valid: true, rows: map };
+    return { valid: false, rows: map };
+  }
+  function compare(f, snap) {
+    if (!snap.valid) return;
+    var id = String(f.id || f.name), st = state.get(id);
+    var names = snap.rows;
+    if (!st) { state.set(id, { baseline: new Set(names.keys()), pending: new Map(), scans: 1 }); status('خط مبنا برای «' + f.name + '» ثبت شد (' + names.size + ' نماد).'); return; }
+    st.scans++;
+    names.forEach(function (name, key) {
+      if (!st.baseline.has(key)) {
+        st.baseline.add(key); st.pending.delete(key);
+        eventLine('ورود · ' + name + ' · ' + f.name, '#70e0a9'); beep();
+      } else st.pending.delete(key);
+    });
+    st.baseline.forEach(function (key) {
+      if (!names.has(key)) {
+        var p = st.pending.get(key) || { count: 0, name: key };
+        p.count++; st.pending.set(key, p);
+        if (p.count >= 3) {
+          st.baseline.delete(key); st.pending.delete(key);
+          eventLine('خروج · ' + p.name + ' · ' + f.name, '#ff9999'); beep();
+        }
+      }
+    });
+    status('فیلتر «' + f.name + '» · ' + names.size + ' نماد · دور ' + st.scans);
+  }
+  async function cycle() {
+    if (stopped || busy) return; busy = true;
+    try {
+      var f = filters[currentIndex % filters.length]; currentIndex++;
+      status('در حال اجرای فیلتر «' + f.name + '» ...');
+      await executeFilter(f);
+      await sleep(500);
+      compare(f, snapshot());
+    } catch (e) { status('خطا: ' + (e.message || e)); eventLine('خطا در اجرای فیلتر', '#ff9999'); }
+    finally { busy = false; }
+  }
+  function stop() {
+    stopped = true; if (timer) clearInterval(timer);
+    var e = document.getElementById('tsw-mobile-panel');
+    if (e) e.remove(); window.__tswMobileMonitor = false;
+  }
+  eventLine('فیلترهای فعال: ' + filters.length + ' · پایش با تناوب چرخشی شروع شد.', '#9fe6c5');
+  cycle(); timer = setInterval(cycle, 12000);
+})();
