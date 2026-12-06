@@ -6,7 +6,7 @@
     return;
   }
   function decodePayload() {
-    var m = location.hash.match(/(?:^|[&;])tsw=([^&]+)/);
+    var m = location.hash.match(/(?:#|[&;])tsw=([^&]+)/);
     if (!m) throw new Error('اطلاعات فیلترها در پیوند دیده‌بان پیدا نشد. ابتدا از سایت موبایل دکمه شروع پایش را بزن.');
     var raw = decodeURIComponent(m[1]);
     return JSON.parse(decodeURIComponent(escape(atob(raw))));
