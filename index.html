@@ -27,12 +27,8 @@
     return Array.isArray(a)?a:[];
   }
   function parse(d){
-    return rawRows(d).filter(function(x){
-      var flow=Number(x.flow!==undefined?x.flow:x.Flow);
-      var kind=Number(x.yval!==undefined?x.yval:(x.yVal!==undefined?x.yVal:x.YVal));
-      return flow===4 && kind===1;
-    }).map(function(x){
-      return {name:x.lva||x.symbol||x.instrumentName||x.name||'',last:x.pl||x.pDrCotVal||x.lastPrice,close:x.pc||x.pClosing||x.closePrice,volume:x.qt||x.qTotTran5J||x.volume};
+    return rawRows(d).map(function(x){
+      return {name:x.lva||x.symbol||x.instrumentName||x.name||'',last:x.pl||x.pDrCotVal||x.lastPrice,close:x.pc||x.pClosing||x.closePrice,volume:x.qt||x.qTotTran5J||x.volume,flow:x.flow!==undefined?x.flow:x.Flow,yval:x.yval!==undefined?x.yval:(x.yVal!==undefined?x.yVal:x.YVal)};
     }).filter(function(x){return String(x.name).trim().length>0;});
   }
   function render(rows){
