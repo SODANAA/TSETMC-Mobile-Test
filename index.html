@@ -74,7 +74,7 @@
     search.addEventListener('input',drawSymbolBank);
     search.addEventListener('keyup',drawSymbolBank);
     search.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();drawSymbolBank();search.blur();}});
-    button.addEventListener('click',function(){drawSymbolBank();el('searchFeedback').textContent='جست‌وجو انجام شد.';el('symbolBankRows').scrollIntoView({behavior:'smooth',block:'nearest'});});
+    button.addEventListener('click',function(){drawSymbolBank();el('symbolBankRows').scrollIntoView({behavior:'smooth',block:'nearest'});});
     drawSymbolBank();
   }
   function normalizeFa(v){return String(v||'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[\u200c\u200d\u200e\u200f\s]/g,'').toLocaleLowerCase();}
