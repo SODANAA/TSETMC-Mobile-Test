@@ -1,1 +1,32 @@
-<!doctype html><html lang="fa"><meta charset="utf-8"><title>Safari test</title><body>آزمایش Safari</body></html>
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820"><title>آزمایش اتصال Safari به TSETMC</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101820;color:#eef4f7;font:14px Tahoma,Arial;line-height:1.9}.app{max-width:680px;margin:auto;padding:18px}.card{background:#1a2731;border:1px solid #344653;border-radius:12px;padding:15px;margin:12px 0}h1{font-size:19px;margin:0 0 8px}h2{font-size:15px;margin:0 0 8px}p{margin:7px 0;color:#bdcbd3}button{width:100%;border:0;border-radius:9px;padding:12px;margin:6px 0;background:#087e68;color:white;font:inherit;font-weight:bold}button.secondary{background:#344653}pre{white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;background:#0b141b;padding:12px;border-radius:8px;font:12px Consolas,monospace;max-height:300px;overflow:auto}.status{padding:10px;border-radius:8px;background:#0d151c;color:#b9c9d2;white-space:pre-wrap;word-break:break-word}.small{font-size:12px;color:#91a5b2}
+</style></head>
+<body><main class="app">
+<h1>آزمایش اتصال Safari به TSETMC</h1>
+<p>این صفحه فقط اتصال بین دو صفحه و امکان خواندن صفحهٔ واقعی TSETMC را آزمایش می‌کند. هنوز فیلترها را اجرا نمی‌کند و سایت اصلی دیده‌بان را تغییر نمی‌دهد.</p>
+<section class="card">
+<h2>مرحلهٔ ۱ ـ باز کردن TSETMC</h2><p>دکمه را بزن تا صفحهٔ TSETMC در پنجرهٔ جدا باز شود. این صفحه را نبند.</p>
+<button id="open">باز کردن صفحهٔ دیده‌بان TSETMC</button><div id="popup" class="status">هنوز صفحهٔ TSETMC باز نشده است.</div>
+</section>
+<section class="card">
+<h2>مرحلهٔ ۲ ـ کد آزمایش برای میانبر Safari</h2>
+<p>در Shortcuts یک میانبر با عمل «Run JavaScript on Webpage» بساز و آن را از Share در صفحهٔ TSETMC اجرا کن. این کد فقط مشخصات صفحه و وجود عناصر دیده‌بان را برمی‌گرداند.</p>
+<button class="secondary" id="copy">کپی کد آزمایش</button><pre id="code"></pre>
+<p class="small">در تنظیمات Shortcuts باید Allow Running Scripts روشن باشد و میانبر در Share Sheet برای Safari webpages فعال شود.</p>
+</section>
+<section class="card"><h2>نتیجهٔ آزمایش</h2><div id="result" class="status">منتظر دریافت پیام از صفحهٔ TSETMC هستیم.</div></section>
+</main>
+<script>
+(function(){
+var code = '(function(){var r={type:"TSETMC_SAFARI_PROBE",title:document.title,url:location.href,openerAvailable:!!window.opener,bodyReady:!!document.body,watchlistElements:document.querySelectorAll("#FilterIndex").length,filterEditorElements:document.querySelectorAll("#InputFilterCode").length,marketWatchLinks:document.querySelectorAll("#SettingsDesc a.MwQuery").length,tableCount:document.querySelectorAll("table").length,visibleText:(document.body&&document.body.innerText?document.body.innerText.slice(0,400):"")};if(window.opener){try{window.opener.postMessage(r,"https://mortzatabatabaei57.github.io");r.sent=true;}catch(e){r.sendError=String(e);}}completion(r);})();';
+document.getElementById("code").textContent=code;
+document.getElementById("open").addEventListener("click",function(){var w=window.open("https://www.tsetmc.com/MarketWatch","tsetmcSafariProbe");document.getElementById("popup").textContent=w?"پنجره باز شد. این صفحه را باز نگه دار و به تب TSETMC برو.":"پنجره باز نشد؛ اجازهٔ بازشدن پنجره‌ها را بررسی کن و دوباره بزن.";});
+document.getElementById("copy").addEventListener("click",async function(){try{await navigator.clipboard.writeText(code);this.textContent="کد کپی شد";}catch(e){this.textContent="کپی خودکار نشد؛ کد را دستی انتخاب کن";}});
+window.addEventListener("message",function(e){if(e.origin!=="https://www.tsetmc.com"||!e.data||e.data.type!=="TSETMC_SAFARI_PROBE")return;var d=e.data;document.getElementById("result").textContent="پیام دریافت شد.\nعنوان: "+d.title+"\nآدرس: "+d.url+"\nwindow.opener: "+(d.openerAvailable?"فعال":"غیرفعال")+"\nعنصر فهرست فیلتر: "+d.watchlistElements+"\nویرایشگر فیلتر: "+d.filterEditorElements+"\nپیوند Market Watch: "+d.marketWatchLinks+"\nجدول‌ها: "+d.tableCount+"\nمتن صفحه: "+d.visibleText;});
+})();
+</script></body></html>
