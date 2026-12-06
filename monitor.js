@@ -78,35 +78,31 @@
     throw new Error('بخش فیلتر TSETMC پیدا نشد.');
   }
   async function executeFilter(f) {
-    var list = document.querySelector('#FilterIndex'), existing = findSaved(list, f.name);
-    if (existing) { existing.click(); await sleep(900); return; }
-    var editor = document.querySelector('#InputFilterCode');
-    if (!editor) {
-      var qb = findQueryButton(); if (!list && qb) qb.click();
-      list = await waitFor(function () { return document.querySelector('#FilterIndex'); });
-      existing = findSaved(list, f.name);
-      if (existing) { existing.click(); await sleep(900); return; }
-      editor = document.querySelector('#InputFilterCode');
-      if (!editor) {
-        var add = document.querySelector('#FilterIndex > .awesome.black');
-        if (!add) throw new Error('دکمه افزودن فیلتر پیدا نشد.');
-        add.click(); editor = await waitFor(function () { return document.querySelector('#InputFilterCode'); });
-      }
+    // Use the existing TSETMC filter editor only. Never create/save a new sheet.
+    var editor = document.querySelector('#FilterContent textarea, #FilterContent input[type="text"], textarea#InputFilterCode, textarea');
+    if (!editor || !visible(editor)) {
+      var opener = document.querySelector('#SettingsDesc a.MwIcon.MwPreview, #SettingsDesc a.MwPreview, #SettingsDesc a.MwQuery');
+      if (opener) opener.click();
+      editor = await waitFor(function () {
+        var modal = document.querySelector('#FilterContent');
+        if (modal) {
+          var fields = Array.from(modal.querySelectorAll('textarea,input[type="text"]')).filter(visible);
+          return fields.find(function (el) { return el.tagName === 'TEXTAREA'; }) || fields[0] || null;
+        }
+        var fields = Array.from(document.querySelectorAll('textarea')).filter(visible);
+        return fields[0] || null;
+      }, 7000);
     }
-    var nameInput = document.querySelector('#InputFilterName,#FilterName,#InputFilterTitle,#FilterTitle');
-    if (!nameInput) throw new Error('کادر نام فیلتر پیدا نشد؛ ذخیره متوقف شد.');
-    setValue(nameInput, f.name); setValue(editor, f.code);
-    var area = document.querySelector('#FilterContent') || editor.parentElement;
-    var labels = /^(ثبت|ذخیره|ذخیره تغییرات|تأیید|تایید|save|ok)$/i;
-    var save = area && Array.from(area.querySelectorAll('a,button,div,input')).find(function (el) {
-      var label = norm(el.innerText || el.textContent || el.value || el.title || el.getAttribute('aria-label'));
-      return visible(el) && labels.test(label);
-    });
-    if (!save) throw new Error('دکمه ذخیره قطعی پیدا نشد.');
-    save.click();
-    list = await waitFor(function () { return document.querySelector('#FilterIndex'); });
-    var match = await waitFor(function () { return findSaved(list, f.name); });
-    match.click(); await sleep(1200);
+    if (!editor) throw new Error('کادر کدنویسی فیلتر پیدا نشد.');
+    setValue(editor, f.code);
+    await sleep(250);
+    var modal = document.querySelector('#FilterContent');
+    var apply = modal && modal.querySelector('div.awesome.blue, button.awesome.blue, .awesome.blue');
+    if (!apply || !visible(apply)) {
+      throw new Error('دکمه اجرای فیلتر در پنجره فیلترنویسی پیدا نشد؛ هیچ شیت جدیدی ساخته نشد.');
+    }
+    apply.click();
+    await sleep(1400);
   }
   function symbolName(row) {
     var cells = Array.from(row.querySelectorAll('td,[role="cell"],.t0c')).filter(visible);
