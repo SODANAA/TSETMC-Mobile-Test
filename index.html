@@ -9,7 +9,7 @@
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1118;color:#edf3f7;font-family:Tahoma,Arial,sans-serif;line-height:1.8}.app{max-width:760px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 18px}.brand{font-weight:700;font-size:19px}.sub,.muted,small,.hint{color:#9aabba}.sub{font-size:11px;direction:ltr}.pill,.tag{border:1px solid #345044;border-radius:20px;padding:4px 10px;color:#8fe0b8;font-size:12px}.card{background:#151f2a;border:1px solid #293847;border-radius:16px;padding:16px;margin:12px 0}.head{display:flex;justify-content:space-between;align-items:center;gap:8px}.clock{font-variant-numeric:tabular-nums;direction:ltr}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#101923;border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:21px}button{border:0;border-radius:11px;padding:13px 15px;font:inherit;font-weight:bold;width:100%;margin-top:8px}button.primary{background:#20bd83;color:#06251b}button.secondary{background:#2b3947;color:#e8eef3}button:disabled{opacity:.45}.switch{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #293847}input{accent-color:#20bd83;width:20px;height:20px}.hint{font-size:12px}.status{font-weight:bold}.tablewrap{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}th,td{padding:9px 7px;border-bottom:1px solid #293847;text-align:right}th{color:#9aabba;position:sticky;top:0;background:#151f2a}.ltr{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}.ok{color:#8fe0b8}.bad{color:#ff9b9b}.empty{text-align:center;color:#9aabba;padding:20px}.foot{text-align:center;color:#758696;font-size:11px;padding:15px}
 </style></head>
 <body><main class="app">
-<header class="top"><div><div class="brand">دیده‌بان هوشمند TSETMC</div><div class="sub">MOBILE DIRECT CONNECTION · TEST BUILD 2.0</div></div><span class="pill" id="pill">آماده</span></header>
+<header class="top"><div><div class="brand">دیده‌بان هوشمند TSETMC</div><div class="sub">MOBILE DIRECT CONNECTION · TEST BUILD 2.1</div></div><span class="pill" id="pill">آماده</span></header>
 <section class="card"><div class="head"><b>وضعیت بازار تهران</b><span class="clock" id="clock">--:--:--</span></div><h3 id="marketTitle">در حال بررسی ساعت بازار</h3><div class="muted">ساعت مبنا: یکشنبه تا پنجشنبه، ۰۹:۰۰ تا ۱۲:۳۰</div></section>
 <section class="card"><div class="stats"><div class="stat"><b id="count">۰</b><small>نماد دریافتی</small></div><div class="stat"><b id="last">—</b><small>آخرین پاسخ</small></div><div class="stat"><b id="scans">۰</b><small>تعداد بررسی</small></div></div><p class="hint" id="status">برای آزمایش اتصال، حتی خارج از ساعت معاملات هم می‌توانی شروع را بزنی.</p><button class="primary" id="start">▶ شروع دریافت زنده</button><button class="secondary" id="stop" disabled>■ توقف</button></section>
 <section class="card"><div class="head"><b>نوع تنظیمات دیده‌بان</b><span class="tag">انتخاب پیش‌فرض</span></div>
@@ -23,7 +23,7 @@
 </main>
 <script>
 (function(){
-  var running=false, timer=null, scans=0, busy=false, lastRaw=[];
+  var running=false, timer=null, scans=0, busy=false, lastRaw=[], lastDuplicateCount=0;
   function el(id){return document.getElementById(id);}
   function say(msg,kind){el('status').textContent=msg;el('status').className='status '+(kind||'');}
   function setText(id,v){el(id).textContent=v;}
@@ -35,7 +35,7 @@
     var stockOn=el('stockType').checked;
     var baseOn=el('farabourseBase').checked;
     var fundsOn=el('investmentFunds').checked;
-    return rawRows(d).filter(function(x){
+    var matched=rawRows(d).filter(function(x){
       var flow=Number(x.flow!==undefined?x.flow:x.Flow);
       var kind=Number(x.yval!==undefined?x.yval:(x.yVal!==undefined?x.yVal:x.YVal));
       var stockMatch=stockOn && flow===1;
@@ -43,8 +43,15 @@
       var fundMatch=fundsOn && (flow===18 || kind===305 || kind===380);
       return stockMatch || baseMatch || fundMatch;
     }).map(function(x){
-      return {name:x.lva||x.lVal18AFC||x.symbol||x.instrumentName||x.name||'',last:x.pl||x.pDrCotVal||x.lastPrice,close:x.pc||x.pClosing||x.closePrice,volume:x.qt||x.qTotTran5J||x.volume};
+      return {id:x.insCode||x.instrumentCode||x.instrumentID||x.InsCode||'',name:x.lva||x.lVal18AFC||x.symbol||x.instrumentName||x.name||'',last:x.pl||x.pDrCotVal||x.lastPrice,close:x.pc||x.pClosing||x.closePrice,volume:x.qt||x.qTotTran5J||x.volume};
     }).filter(function(x){return String(x.name).trim().length>0;});
+    var seen=Object.create(null), unique=[];
+    matched.forEach(function(x){
+      var key=String(x.id||String(x.name).trim().toLocaleLowerCase());
+      if(!seen[key]){seen[key]=true;unique.push(x);}
+    });
+    lastDuplicateCount=matched.length-unique.length;
+    return unique;
   }
   function render(rows){
     setText('count',rows.length.toLocaleString('fa-IR'));
@@ -75,7 +82,7 @@
       render(rows);scans++;setText('scans',scans.toLocaleString('fa-IR'));
       setText('last',new Date().toLocaleTimeString('fa-IR',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',second:'2-digit'}));
       setText('dataTag','دریافت موفق');
-      say('دریافت کل '+raw.length.toLocaleString('fa-IR')+' نماد؛ با انتخاب‌های فعلی: '+rows.length.toLocaleString('fa-IR')+' نماد نمایش داده شد.','ok');
+      say('دریافت کل '+raw.length.toLocaleString('fa-IR')+' نماد؛ '+rows.length.toLocaleString('fa-IR')+' نماد یکتا نمایش داده شد؛ تکراری حذف‌شده: '+lastDuplicateCount.toLocaleString('fa-IR')+'.','ok');
     })
     .catch(function(err){say('خطا در دریافت: '+(err&&err.name==='AbortError'?'مهلت اتصال تمام شد':err.message),'bad');setText('dataTag','خطا');})
     .then(function(){clearTimeout(timeout);busy=false;});
@@ -91,7 +98,8 @@
   el('test').addEventListener('click',beep);
   function applySelection(){
     render(parse({marketwatch:lastRaw}));
-    if(lastRaw.length) say('فیلتر تنظیمات اعمال شد؛ '+parse({marketwatch:lastRaw}).length.toLocaleString('fa-IR')+' نماد مطابق گزینه‌های روشن.','ok');
+    if(lastRaw.length) var selected=parse({marketwatch:lastRaw});
+    if(lastRaw.length) say('فیلتر اعمال شد؛ '+selected.length.toLocaleString('fa-IR')+' نماد یکتا؛ تکراری حذف‌شده: '+lastDuplicateCount.toLocaleString('fa-IR')+'.','ok');
   }
   el('stockType').addEventListener('change',applySelection);
   el('farabourseBase').addEventListener('change',applySelection);
