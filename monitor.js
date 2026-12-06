@@ -158,14 +158,39 @@
     if(scope && /موردی\s+یافت\s+نشد|رکوردی\s+وجود\s+ندارد|هیچ\s+نمادی\s+یافت\s+نشد/.test(norm(scope.innerText))) return {valid:true,rows:map};
     return {valid:false,rows:map};
   }
+  function getFilterCard(f) {
+    var host=ui.querySelector("#tsw-results"); if(!host) return null;
+    var key=String(f.id || f.name);
+    var card=Array.from(host.children).find(function(x){return x.getAttribute("data-filter-key")===key;});
+    if(!card){
+      card=document.createElement("section");
+      card.setAttribute("data-filter-key",key);
+      card.style.cssText="background:#172431;border:1px solid #345044;border-radius:10px;padding:9px";
+      var heading=document.createElement("div");
+      heading.className="tsw-filter-heading";
+      heading.textContent=f.name;
+      heading.style.cssText="font-weight:bold;color:#9fe6c5;font-size:14px;margin-bottom:7px";
+      var detail=document.createElement("div");
+      detail.className="tsw-filter-detail";
+      detail.textContent="در انتظار اجرای فیلتر...";
+      detail.style.cssText="color:#aab8c5;font-size:12px;margin-bottom:6px";
+      var chips=document.createElement("div");
+      chips.className="tsw-filter-chips";
+      chips.style.cssText="display:flex;flex-wrap:wrap;gap:6px";
+      card.append(heading,detail,chips);
+      host.appendChild(card);
+    }
+    return card;
+  }
   function renderResults(f,snap) {
-    var host=ui.querySelector("#tsw-results"); if(!host) return;
-    var key=String(f.id || f.name), card=Array.from(host.children).find(function(x){return x.getAttribute("data-filter-key")===key;});
-    if(!card){card=document.createElement("section");card.setAttribute("data-filter-key",key);card.style.cssText="background:#172431;border:1px solid #345044;border-radius:10px;padding:8px";host.appendChild(card);}
-    var heading=document.createElement("div"); heading.textContent=f.name+" · "+snap.rows.size+" نماد"; heading.style.cssText="font-weight:bold;color:#9fe6c5;margin-bottom:6px";
-    var chips=document.createElement("div"); chips.style.cssText="display:flex;flex-wrap:wrap;gap:6px";
+    var card=getFilterCard(f); if(!card) return;
+    var heading=card.querySelector(".tsw-filter-heading");
+    var detail=card.querySelector(".tsw-filter-detail");
+    var chips=card.querySelector(".tsw-filter-chips");
+    heading.textContent=f.name;
+    detail.textContent=snap.rows.size+" نماد در خروجی";
+    chips.replaceChildren();
     snap.rows.forEach(function(info){var a=document.createElement(info.id?"a":"span");a.textContent=info.name;a.style.cssText="display:inline-block;padding:5px 9px;border:1px solid #456;border-radius:7px;background:#0d1721;color:#8fd3ff;text-decoration:none;font-weight:bold";if(info.id){a.href="https://www.tsetmc.com/instInfo/"+encodeURIComponent(info.id);a.target="_blank";a.rel="noopener noreferrer";}chips.appendChild(a);});
-    card.replaceChildren(heading,chips);
   }
   function compare(f,snap){
     if(!snap.valid)return;
@@ -192,7 +217,8 @@
     var e = document.getElementById('tsw-mobile-panel');
     if (e) e.remove(); window.__tswMobileMonitor = false;
   }
-  eventLine('فیلترهای فعال: ' + filters.length + ' · پایش با تناوب چرخشی شروع شد.', '#9fe6c5');
+  filters.forEach(function(f){getFilterCard(f);});
+  eventLine('فیلترهای فعال: ' + filters.length + ' · نام همه فیلترها در پنل نمایش داده شد.', '#9fe6c5');
   cycle(); timer = setInterval(cycle, 12000);
   }
   var picker = document.createElement('input');
