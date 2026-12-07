@@ -69,10 +69,12 @@
     for (var depth = 0; depth < 7 && node && node !== root.parentElement; depth++, node = node.parentElement) {
       var tag = String(node.tagName || "").toLowerCase();
       var cls = typeof node.className === "string" ? node.className : (node.getAttribute && node.getAttribute("class")) || "";
+      var classTokens = String(cls).toLowerCase().split(" ").filter(Boolean);
       var role = node.getAttribute && node.getAttribute("role");
+      var isActionClass = ["awesome", "button", "btn", "option", "checkbox", "radio"]
+        .some(function (token) { return classTokens.indexOf(token) >= 0; });
       if (/^(button|a|input|label)$/.test(tag) || role === "button" ||
-          (node.hasAttribute && node.hasAttribute("onclick")) ||
-          /(^|[\\s_-])(awesome|button|btn|option|checkbox|radio)([\\s_-]|$)/i.test(cls)) return node;
+          (node.hasAttribute && node.hasAttribute("onclick")) || isActionClass) return node;
       if (node !== el && !fallback) fallback = node;
       if (node === root) break;
     }
@@ -109,10 +111,14 @@
       var node = nodes[i];
       var cls = typeof node.className === "string" ? node.className :
         (node.getAttribute && node.getAttribute("class")) || "";
-      var tokens = String(cls).toLowerCase().split(/\\s+/).filter(Boolean);
+      var tokens = String(cls).toLowerCase().split(" ").filter(Boolean);
       if (tokens.indexOf("blue") >= 0 && tokens.indexOf("awesome") >= 0) return true;
-      if (/(^|[\\s_-])(active|selected|checked|on|ui-state-active)([\\s_-]|$)/i.test(cls)) return true;
-      if (/(^|[\\s_-])(inactive|unselected|disabled|off)([\\s_-]|$)/i.test(cls)) return false;
+      if (["active", "selected", "checked", "on", "ui-state-active"].some(function (token) {
+        return tokens.indexOf(token) >= 0;
+      })) return true;
+      if (["inactive", "unselected", "disabled", "off"].some(function (token) {
+        return tokens.indexOf(token) >= 0;
+      })) return false;
       if (node.getAttribute) {
         var pressed = node.getAttribute("aria-pressed");
         var checked = node.getAttribute("aria-checked");
@@ -120,8 +126,8 @@
         if (pressed === "true" || checked === "true" || selected === "true") return true;
         if (pressed === "false" || checked === "false" || selected === "false") return false;
       }
-      // TSETMC's legacy option buttons use "awesome blue" when selected;
-      // the same button without the blue class is the unselected state.
+      // On TSETMC legacy buttons, "awesome blue" is selected and
+      // "awesome" without "blue" is not selected.
       if (tokens.indexOf("awesome") >= 0) return false;
     }
     return null;
