@@ -24,9 +24,38 @@
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var visible = function (el) {
     if (!el) return false;
-    var r = el.getBoundingClientRect(), s = getComputedStyle(el);
+    var r = el.getBoundingClientRect();
+    var view = el.ownerDocument && el.ownerDocument.defaultView || window;
+    var s = view.getComputedStyle(el);
     return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden';
   };
+  function accessiblePageDocuments() {
+    var docs = [], seen = new Set(), queue = [document];
+    var frames = 0, accessibleFrames = 0, blockedFrames = 0;
+    while (queue.length) {
+      var doc = queue.shift();
+      if (!doc || seen.has(doc)) continue;
+      seen.add(doc);
+      docs.push(doc);
+      var children = [];
+      try { children = Array.from(doc.querySelectorAll('iframe,frame')); } catch (e) {}
+      frames += children.length;
+      children.forEach(function (frame) {
+        try {
+          var childDoc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+          if (childDoc && childDoc.documentElement) {
+            accessibleFrames++;
+            if (!seen.has(childDoc)) queue.push(childDoc);
+          } else {
+            blockedFrames++;
+          }
+        } catch (e) {
+          blockedFrames++;
+        }
+      });
+    }
+    return { docs: docs, frames: frames, accessibleFrames: accessibleFrames, blockedFrames: blockedFrames };
+  }
   function panel() {
     var old = document.getElementById('tsw-mobile-panel'); if (old) old.remove();
     var root = document.createElement('div'); root.id = 'tsw-mobile-panel';
@@ -342,37 +371,51 @@
     return /نماد/.test(t) && (/نام/.test(t) || /آخرین|قیمت|ارزش|حجم/.test(t));
   }
   function snapshot() {
-    // Row selector and symbol extraction follow the working 0.9.28.11 extension.
-    var rows = Array.from(document.querySelectorAll("tr,[role='row'],#main > div[id]")).filter(visible);
+    // TSETMC may place the live watchlist inside a same-origin frame.
+    // Search the top document and every accessible child frame.
+    var page = accessiblePageDocuments();
+    var docs = page.docs;
     var byCode = new Map(), byName = new Map();
-    var tables = Array.from(document.querySelectorAll("table")).filter(visible);
-    rows.forEach(function (row) {
-      var info = symbolInfo(row);
-      var table = row.closest("table");
-      if (!info || (!info.id && table && !hasWatchlistHeader(table))) return;
-      var key = norm(info.name);
-      if (info.id) {
-        byCode.set(info.id, { name: info.name, id: info.id });
-        byName.delete(key);
-      } else if (!Array.from(byCode.values()).some(function (item) { return norm(item.name) === key; })) {
-        byName.set(key, { name: info.name, id: "" });
+    var totalRows = 0, totalMainRows = 0, totalSymbolCells = 0, totalInstLinks = 0;
+    var tables = [];
+
+    docs.forEach(function (doc) {
+      var rows = Array.from(doc.querySelectorAll("tr,[role='row'],#main > div[id]")).filter(visible);
+      totalRows += rows.length;
+      totalMainRows += doc.querySelectorAll("#main > div[id]").length;
+      totalSymbolCells += doc.querySelectorAll("#main .t0c.t0c1").length;
+      totalInstLinks += doc.querySelectorAll("#main a.inst,.inst").length;
+      tables = tables.concat(Array.from(doc.querySelectorAll("table")).filter(visible));
+
+      rows.forEach(function (row) {
+        var info = symbolInfo(row);
+        var table = row.closest("table");
+        if (!info || (!info.id && table && !hasWatchlistHeader(table))) return;
+        var key = norm(info.name);
+        if (info.id) {
+          byCode.set(info.id, { name: info.name, id: info.id });
+          byName.delete(key);
+        } else if (!Array.from(byCode.values()).some(function (item) { return norm(item.name) === key; })) {
+          byName.set(key, { name: info.name, id: "" });
+        }
+      });
+
+      // The legacy watchlist sometimes exposes each symbol as a .t0c.t0c1
+      // cell rather than a row selected by the extension's general row query.
+      if (!rows.length) {
+        Array.from(doc.querySelectorAll("#main .t0c.t0c1")).filter(visible).forEach(function (cell) {
+          var id = instrumentCodeFromElement(cell);
+          if (!id) return;
+          var name = symbolNameFromRow(cell);
+          if (!name) {
+            var link = cell.querySelector("a.inst,a,[onclick]");
+            if (link) name = cleanSymbolCandidate(link.innerText || link.textContent || link.getAttribute("title"));
+          }
+          if (name) byCode.set(id, { name: name, id: id });
+        });
       }
     });
-    // بعضی نسخه‌های دیده‌بان، ردیف‌های اصلی را در #main به شکل مورد انتظار
-    // نمایش نمی‌دهند؛ در این حالت فقط سلول نمادِ دارای لینک شناسه‌دار را می‌خوانیم.
-    if (!byCode.size && !byName.size) {
-      var symbolCells = Array.from(document.querySelectorAll("#main .t0c.t0c1")).filter(visible);
-      symbolCells.forEach(function (cell) {
-        var id = instrumentCodeFromElement(cell);
-        if (!id) return;
-        var name = symbolNameFromRow(cell);
-        if (!name) {
-          var link = cell.querySelector("a.inst,a,[onclick]");
-          if (link) name = cleanSymbolCandidate(link.innerText || link.textContent || link.getAttribute("title"));
-        }
-        if (name) byCode.set(id, { name: name, id: id });
-      });
-    }
+
     var found = Array.from(byCode.values()).concat(Array.from(byName.values()));
     if (found.length) {
       var map = new Map();
@@ -384,36 +427,42 @@
     }
 
     var watchlistTable = tables.find(hasWatchlistHeader);
-    var mainWatchlist = Array.from(document.querySelectorAll("#main")).find(function (el) {
-      if (!visible(el)) return false;
-      var text = norm(el.innerText || el.textContent);
-      return /نماد/.test(text) && (/نام/.test(text) || /آخرین|قیمت|ارزش|حجم/.test(text));
+    var mainWatchlists = [];
+    docs.forEach(function (doc) {
+      var main = Array.from(doc.querySelectorAll("#main")).find(function (el) {
+        if (!visible(el)) return false;
+        var text = norm(el.innerText || el.textContent);
+        return /نماد/.test(text) && (/نام/.test(text) || /آخرین|قیمت|ارزش|حجم/.test(text));
+      });
+      if (main) mainWatchlists.push(main);
     });
-    var known = Boolean(watchlistTable || mainWatchlist) ||
-      Array.from(document.querySelectorAll("[id*='MarketWatch'],[id*='Filter'],[class*='MarketWatch']")).some(visible);
+    var known = Boolean(watchlistTable || mainWatchlists.length) || docs.some(function (doc) {
+      return Array.from(doc.querySelectorAll("[id*='MarketWatch'],[id*='Filter'],[class*='MarketWatch']")).some(visible);
+    });
+
     if (known) {
-      var scopes = [watchlistTable, mainWatchlist].concat(Array.from(document.querySelectorAll("[id*='MarketWatch'],[id*='FilterResult'],[class*='MarketWatch'],[class*='FilterResult']")))
-        .filter(function (el, i, all) { return el && visible(el) && all.indexOf(el) === i; });
-      // Correct RegExp escaping: the previous code searched for a literal backslash+s.
-      var empty = /موردی\s+یافت\s+نشد|رکوردی\s+وجود\s+ندارد|نتیجه(?:‌|\s)*ای\s+یافت\s+نشد|هیچ\s+نمادی\s+(?:وجود\s+ندارد|یافت\s+نشد)/i;
+      var scopes = [watchlistTable].concat(docs.flatMap(function (doc) {
+        return Array.from(doc.querySelectorAll("[id*='MarketWatch'],[id*='FilterResult'],[class*='MarketWatch'],[class*='FilterResult']"));
+      })).filter(function (el, i, all) { return el && visible(el) && all.indexOf(el) === i; });
+      var empty = /موردی\\s+یافت\\s+نشد|رکوردی\\s+وجود\\s+ندارد|نتیجه(?:‌|\\s)*ای\\s+یافت\\s+نشد|هیچ\\s+نمادی\\s+(?:وجود\\s+ندارد|یافت\\s+نشد)/i;
       if (scopes.some(function (scope) { return empty.test(norm(scope.innerText || scope.textContent)); })) {
         return { valid: true, rows: new Map(), emptyConfirmed: true, reason: "پیام بدون نتیجه در محدوده دیده‌بان دیده شد" };
       }
-      // No rows is a valid empty result only when the legacy watchlist header is present.
-      if (watchlistTable || mainWatchlist) {
-        var bodyRows = watchlistTable ? Array.from(watchlistTable.querySelectorAll("tbody tr")).filter(visible) : [];
-        var allRows = watchlistTable ? Array.from(watchlistTable.querySelectorAll("tr")).filter(visible) : [];
-        var hasHeader = (watchlistTable && allRows.some(function (tr) { return tr.querySelector("th"); })) || Boolean(mainWatchlist);
-        var legacyRows = mainWatchlist ? Array.from(mainWatchlist.querySelectorAll("#main > div[id]")).filter(visible) : [];
-        if (hasHeader && bodyRows.length === 0 && legacyRows.length === 0) {
-          return { valid: true, rows: new Map(), emptyConfirmed: true, reason: "جدول دیده‌بان آماده است اما این فیلتر خروجی ندارد" };
-        }
+      var emptyTable = watchlistTable && Array.from(watchlistTable.querySelectorAll("tr")).some(function (tr) { return tr.querySelector("th"); }) &&
+        Array.from(watchlistTable.querySelectorAll("tbody tr")).filter(visible).length === 0;
+      var emptyMain = mainWatchlists.some(function (main) {
+        return main.querySelectorAll("#main > div[id]").length === 0 &&
+          !Array.from(main.querySelectorAll(".t0c.t0c1")).some(visible);
+      });
+      if (emptyTable || emptyMain) {
+        return { valid: true, rows: new Map(), emptyConfirmed: true, reason: "جدول دیده‌بان آماده است اما این فیلتر خروجی ندارد" };
       }
     }
-    var diagnostic = " [DOM=" + rows.length +
-      "، ردیف‌های #main=" + document.querySelectorAll("#main > div[id]").length +
-      "، سلول‌های نماد=" + document.querySelectorAll("#main .t0c.t0c1").length +
-      "، لینک‌های .inst=" + document.querySelectorAll("#main a.inst").length + "]";
+
+    var diagnostic = " [سندها=" + docs.length + "، فریم‌ها=" + page.frames +
+      "، فریم‌های قابل‌دسترسی=" + page.accessibleFrames + "، فریم‌های مسدود=" + page.blockedFrames +
+      "، ردیف‌ها=" + totalRows + "، ردیف‌های #main=" + totalMainRows +
+      "، سلول‌های نماد=" + totalSymbolCells + "، لینک‌های .inst=" + totalInstLinks + "]";
     return { valid: false, rows: new Map(), reason: "ردیف معتبر دیده‌بان پیدا نشد یا جدول هنوز به‌روزرسانی نشده است" + diagnostic };
   }
     function getFilterCard(f) {
