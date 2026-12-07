@@ -90,43 +90,62 @@
   }
   async function executeFilter(f) {
     if (!location.hostname.includes('tsetmc.com')) throw new Error('این فرمان فقط در صفحه TSETMC اجرا می‌شود.');
-
-    // ابتدا حتماً وارد صفحه فیلترنویسی شو؛ وجود FilterIndex در دیده‌بان
-    // به معنی باز بودن صفحه فیلترنویسی نیست.
-    var getEditorPair = function () {
-      var editor = visibleFilterEditor();
-      var nameInput = visibleFilterNameInput();
-      return editor && nameInput ? { editor: editor, nameInput: nameInput } : null;
-    };
-    var pair = getEditorPair();
-    if (!pair) {
-      var queryButton = findQueryButton();
-      if (!queryButton) throw new Error('پیوند ورود به صفحه فیلترنویسی TSETMC پیدا نشد.');
-      click(queryButton);
-      pair = await waitFor(getEditorPair, 12000);
-    }
-
     var filterList = function () { return document.querySelector('#FilterIndex'); };
-    var list = await waitFor(filterList, 10000);
+    var waitForWatchlist = async function () {
+      var deadline = Date.now() + 12000;
+      var last = null;
+      while (Date.now() < deadline && !stopped) {
+        last = snapshot();
+        if (last && last.valid) return last;
+        await sleep(250);
+      }
+      throw new Error('پس از انتخاب فیلتر، صفحه دیده‌بان و جدول خروجی باز نشد.');
+    };
 
-    // اگر فیلتر از قبل ثبت شده، فقط همان را انتخاب کن.
-    var existing = findSaved(list, norm(f.name));
+    // Follow the original extension flow: first reuse an existing filter;
+    // otherwise open the editor, and use the existing Add control only if needed.
+    var list = filterList();
+    var existing = list && findSaved(list, norm(f.name));
     if (existing) {
       click(existing);
-      await sleep(1500);
-      return { ok: true, message: 'فیلتر ثبت‌شده انتخاب شد.' };
+      await waitForWatchlist();
+      return { ok: true, message: 'فیلتر موجود انتخاب شد و دیده‌بان باز شد.' };
     }
 
-    // فرم فعلی صفحه فیلترنویسی استفاده می‌شود؛ شیت تازه ساخته نمی‌شود.
-    setValue(pair.nameInput, f.name);
-    setValue(pair.editor, f.code);
-    if (String(pair.editor.value || '').trim() !== String(f.code).trim() ||
-        String(pair.nameInput.value || '').trim() !== String(f.name).trim()) {
+    var editor = visibleFilterEditor();
+    if (!editor) {
+      var queryButton = findQueryButton();
+      if (!list && queryButton) click(queryButton);
+      list = await waitFor(filterList, 10000);
+
+      existing = findSaved(list, norm(f.name));
+      if (existing) {
+        click(existing);
+        await waitForWatchlist();
+        return { ok: true, message: 'فیلتر موجود انتخاب شد و دیده‌بان باز شد.' };
+      }
+
+      editor = await waitFor(function () { return visibleFilterEditor(); }, 1800).catch(function () { return null; });
+      if (!editor) {
+        // Use the real Add control in TSETMC's filter list. Never create a blank sheet.
+        var addButton = document.querySelector('#FilterIndex > .awesome.black');
+        if (!addButton || !visible(addButton)) throw new Error('دکمه افزودن فیلتر در فهرست TSETMC پیدا نشد.');
+        click(addButton);
+        editor = await waitFor(function () { return visibleFilterEditor(); }, 10000);
+      }
+    }
+
+    var nameInput = visibleFilterNameInput();
+    if (!nameInput) throw new Error('کادر نام فیلتر پیدا نشد؛ برای جلوگیری از ثبت فیلتر بدون نام، ذخیره انجام نشد.');
+    setValue(nameInput, f.name);
+    setValue(editor, f.code);
+    if (String(editor.value || '').trim() !== String(f.code).trim() ||
+        String(nameInput.value || '').trim() !== String(f.name).trim()) {
       throw new Error('نام یا کد فیلتر در فرم قرار نگرفت؛ ثبت انجام نشد.');
     }
 
     var filterContent = Array.from(document.querySelectorAll('#FilterContent')).find(visible);
-    var area = filterContent || (pair.editor.closest && pair.editor.closest('#FilterContent')) || pair.editor.parentElement;
+    var area = filterContent || (editor.closest && editor.closest('#FilterContent')) || editor.parentElement;
     var saveLabels = /^(ثبت|ذخیره|ذخیره تغییرات|تأیید|تایید|save|ok)$/i;
     var saveButton = area && Array.from(area.querySelectorAll('a,button,div,input')).find(function (el) {
       var label = norm(el.innerText || el.textContent || el.value ||
@@ -139,8 +158,11 @@
     list = await waitFor(filterList, 10000);
     var match = await waitFor(function () { return findSaved(filterList(), norm(f.name)); }, 10000);
     click(match);
-    await sleep(1500);
-    return { ok: true, message: 'فیلتر ثبت و انتخاب شد.' };
+
+    // Do not continue to snapshot reading until TSETMC has returned to the
+    // actual watchlist view for this filter.
+    await waitForWatchlist();
+    return { ok: true, message: 'فیلتر ثبت شد؛ صفحه دیده‌بان و جدول خروجی باز شد.' };
   }
   function instrumentCodeFromElement(el) {
     var nodes = [el].concat(Array.from(el.querySelectorAll("*")));
