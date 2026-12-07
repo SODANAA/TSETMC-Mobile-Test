@@ -180,11 +180,12 @@
     var extraRoot = extraSection || settingsPanel;
     var extraChecks = Array.from(extraRoot.querySelectorAll('input[type="checkbox"]')).filter(visible);
     var extraOptions = [
-      { re: /حقیقی\s*و\s*حقوقی/, name: "حقیقی و حقوقی" },
-      { re: /آمارهای?\s*کلیدی/, name: "آمارهای کلیدی" },
+      { re: /حقیقی/, name: "حقیقی" },
+      { re: /حقوقی/, name: "حقوقی" },
+      { re: /آمار(?:های)?\s*کلیدی/, name: "آمارهای کلیدی" },
       { re: /تاریخچه\s*قیمت/, name: "تاریخچه قیمت‌ها" }
     ];
-    var missingExtra = [], extraDone = 0;
+    var missingExtra = [], extraDone = 0, extraMatched = new Set();
     extraOptions.forEach(function (option) {
       var matches = extraChecks.filter(function (input) {
         return option.re.test(settingControlLabel(input, extraRoot));
@@ -195,21 +196,53 @@
       }
       if (!matches.length) missingExtra.push(option.name);
       else {
-        matches.forEach(function (input) { if (setSettingCheckbox(input, true)) extraDone++; });
+        matches.forEach(function (input) {
+          extraMatched.add(input);
+          if (setSettingCheckbox(input, true)) extraDone++;
+        });
       }
     });
+    // A single combined "حقیقی و حقوقی" checkbox satisfies both labels.
+    if (missingExtra.indexOf("حقیقی") >= 0 || missingExtra.indexOf("حقوقی") >= 0) {
+      var combined = extraChecks.filter(function (input) {
+        return /حقیقی\s*و\s*حقوقی/.test(settingControlLabel(input, extraRoot));
+      });
+      if (combined.length) {
+        combined.forEach(function (input) {
+          extraMatched.add(input);
+          if (setSettingCheckbox(input, true)) extraDone++;
+        });
+        missingExtra = missingExtra.filter(function (name) { return name !== "حقیقی" && name !== "حقوقی"; });
+      }
+    }
 
     var activeMarkets = activeMarketTabs(settingsPanel);
-    var typeSection = findSettingsSection(settingsPanel, /^نوع(?:\s*اوراق(?:\s*بهادار)?)?[:：]?$/);
-    var typeRoot = typeSection || settingsPanel;
-    var typeChecks = Array.from(typeRoot.querySelectorAll('input[type="checkbox"]')).filter(visible);
+    // Some TSETMC layouts expose market switches as checkboxes rather than tabs.
+    if (!activeMarkets) {
+      var pageMarkets = Array.from(document.querySelectorAll('input[type="checkbox"]')).filter(function (input) {
+        return visible(input) && !(settingsPanel && settingsPanel.contains(input));
+      });
+      var detected = new Set();
+      pageMarkets.forEach(function (input) {
+        if (!input.checked) return;
+        var label = settingControlLabel(input, document);
+        if (/فرابورس/.test(label)) detected.add("farabourse");
+        else if (/پایه/.test(label)) detected.add("payeh");
+        else if (/سهام|بورس/.test(label)) detected.add("bourse");
+      });
+      if (detected.size) activeMarkets = detected;
+    }
+    var typeSection = findSettingsSection(settingsPanel, /^نوع(?:\s*(?:اوراق(?:\s*بهادار)?|بازار|سهام))?[:：]?$/);
+    var typeChecks = typeSection ? Array.from(typeSection.querySelectorAll('input[type="checkbox"]')).filter(visible) : [];
     var typeDone = 0, typeRecognized = 0;
-    if (activeMarkets) {
+    if (activeMarkets && typeSection) {
       typeChecks.forEach(function (input) {
-        var label = settingControlLabel(input, typeRoot);
-        if (!isKnownTypeOption(label)) return;
+        var label = settingControlLabel(input, typeSection);
+        // Every checkbox in the "نوع" group is explicitly synchronized:
+        // only market categories active on the page remain checked.
+        var desired = isKnownTypeOption(label) && desiredTypeState(label, activeMarkets);
         typeRecognized++;
-        if (setSettingCheckbox(input, desiredTypeState(label, activeMarkets))) typeDone++;
+        if (setSettingCheckbox(input, desired)) typeDone++;
       });
     }
 
@@ -226,8 +259,8 @@
 
     var message = "اطلاعات تکمیلی: " + (missingExtra.length ? "موارد پیدا‌نشده: " + missingExtra.join("، ") : "سه گزینه روشن شد") + ". ";
     if (!activeMarkets) message += "تب فعال بازار تشخیص داده نشد؛ بخش نوع تغییر نکرد.";
-    else if (!typeRecognized) message += "گزینه‌های بخش نوع پیدا نشد.";
-    else message += "گزینه‌های نوع مطابق تب‌های فعال تنظیم شد.";
+    else if (!typeSection || !typeRecognized) message += "گروه گزینه‌های «نوع» پیدا نشد؛ برای جلوگیری از تغییر اشتباه دست‌نخورده ماند.";
+    else message += "فقط نوع‌های فعال در صفحه روشن ماند و سایر نوع‌ها خاموش شد.";
     return { ok: !missingExtra.length && !!activeMarkets && typeRecognized > 0, message: message };
   }
 
