@@ -11,7 +11,7 @@
   }).slice(0, 20);
   if (!filters.length) { alert('در فایل هیچ فیلتر فعالی پیدا نشد.'); return; }
   window.__tswMobileMonitor = true;
-  var stopped = false, busy = false, timer = null, state = new Map(), settingsAttempted = false, settingsAttempts = 0;
+  var stopped = false, busy = false, timer = null, state = new Map();
   var norm = function (s) {
     return String(s || '').normalize('NFKC').replace(/[\u200c\u200d\u200e\u200f\ufeff]/g, '')
       .replace(/[\u064b-\u065f\u0670ـ]/g, '').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
@@ -144,153 +144,6 @@
     var refreshed = findSettingControl(root, label) || control;
     var after = selectedSettingState(refreshed);
     return { found: true, ok: after === wanted, state: after };
-  }
-  async function syncWatchlistSettings() {
-    var required = [
-      { aria: "بارگذاری اطلاعات حقیقی حقوقی", label: "حقیقی و حقوقی" },
-      { aria: "بارگذاری آمارهای کلیدی", label: "آمارهای کلیدی" },
-      { aria: "بارگذاری تاریخچه قیمت ها", label: "تاریخچه قیمت‌ها" },
-      { aria: "نمایش اوراق سهام در دیده بان", label: "سهام" },
-      { aria: "نمایش اوراق بازار پایه در دیده بان", label: "فرابورس - بازار پایه" },
-      { aria: "نمایش صندوق های سرمایه گذاری در دیده بان", label: "صندوق سرمایه‌گذاری" },
-      { aria: "نمایش هر دو بازار بورس و فرابورس در دیده بان", label: "بورس و فرابورس و انرژی", market: true }
-    ];
-
-    function pageDocuments() {
-      var docs = [document], seen = [document];
-      for (var i = 0; i < docs.length; i++) {
-        var frames = [];
-        try { frames = Array.from(docs[i].querySelectorAll("iframe,frame")); } catch (e) {}
-        frames.forEach(function (frame) {
-          try {
-            var child = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
-            if (child && seen.indexOf(child) < 0) { seen.push(child); docs.push(child); }
-          } catch (e) {}
-        });
-      }
-      return docs;
-    }
-    function isVisible(el) {
-      if (!el) return false;
-      try {
-        var rect = el.getBoundingClientRect();
-        var view = el.ownerDocument && el.ownerDocument.defaultView || window;
-        var style = view.getComputedStyle(el);
-        return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden";
-      } catch (e) { return false; }
-    }
-    function getControl(item) {
-      var docs = pageDocuments();
-      for (var d = 0; d < docs.length; d++) {
-        var matches = Array.from(docs[d].querySelectorAll('[role="checkbox"][aria-label]'));
-        for (var j = 0; j < matches.length; j++) {
-          var el = matches[j];
-          if (norm(el.getAttribute("aria-label")) === norm(item.aria)) return el;
-        }
-      }
-      return null;
-    }
-    var docs = pageDocuments();
-    var openedByApi = false, apiErrors = [];
-
-    // Use the exact TSETMC settings functions referenced by the supplied
-    // checkbox onclick handlers, instead of guessing a menu item such as #id1.
-    for (var d = 0; d < docs.length; d++) {
-      var view = docs[d].defaultView;
-      var mw = view && view.mw;
-      if (!mw || typeof mw.ShowSettings !== "function" ||
-          typeof mw.ShowAllSettings !== "function") continue;
-      try {
-        mw.ShowSettings();
-        if (typeof view.HideAllWindow === "function") view.HideAllWindow();
-        mw.ShowAllSettings();
-        openedByApi = true;
-        break;
-      } catch (e) {
-        apiErrors.push(e && e.message ? e.message : String(e));
-      }
-    }
-
-    // Wait for the real controls to be inserted by TSETMC.
-    var controls = required.map(function (item) {
-      return { item: item, el: getControl(item) };
-    });
-    var found = controls.filter(function (x) { return !!x.el; }).length;
-    var deadline = Date.now() + 5000;
-    while (found < required.length && Date.now() < deadline) {
-      await sleep(180);
-      controls = required.map(function (item) {
-        return { item: item, el: getControl(item) };
-      });
-      found = controls.filter(function (x) { return !!x.el; }).length;
-    }
-
-    // Do not filter by visibility here: TSETMC keeps some ModalWindowInner
-    // controls in the DOM while hiding their popup. Their inline onclick
-    // handlers still update mw.Settings and call SaveParams.
-    var controls = required.map(function (item) {
-      return { item: item, el: getControl(item) };
-    });
-    var found = controls.filter(function (x) { return !!x.el; }).length;
-
-    // Give TSETMC time to construct its settings modal after #id1.
-    var deadline = Date.now() + 3500;
-    while (found < required.length && Date.now() < deadline) {
-      await sleep(180);
-      controls = required.map(function (item) {
-        return { item: item, el: getControl(item) };
-      });
-      found = controls.filter(function (x) { return !!x.el; }).length;
-    }
-
-    var changed = [], missing = [], errors = [];
-    // Capture all controls before clicking: each inline handler may call
-    // HideAllWindow(), hiding the popup containing the remaining controls.
-    for (var k = 0; k < controls.length; k++) {
-      var entry = controls[k], el = entry.el, item = entry.item;
-      if (!el) {
-        missing.push(item.label);
-        continue;
-      }
-      var state = el.getAttribute("aria-checked");
-      if (state === "true") continue;
-      if (state !== "false") {
-        errors.push(item.label + " (aria-checked نامشخص)");
-        continue;
-      }
-      try {
-        click(el);
-        await sleep(180);
-        if (el.getAttribute("aria-checked") === "true") changed.push(item.label);
-        else errors.push(item.label);
-      } catch (e) {
-        errors.push(item.label + " (" + (e.message || e) + ")");
-      }
-    }
-
-    var totalCheckboxes = 0, modalIds = [];
-    pageDocuments().forEach(function (doc) {
-      totalCheckboxes += doc.querySelectorAll('[role="checkbox"][aria-label]').length;
-      Array.from(doc.querySelectorAll('[id^="ModalWindowInner"]')).forEach(function (el) {
-        if (modalIds.indexOf(el.id) < 0) modalIds.push(el.id);
-      });
-    });
-    var details = [];
-    if (changed.length) details.push("فعال شد: " + changed.join("، "));
-    if (missing.length) details.push("عنصر در DOM ساخته نشده: " + missing.join("، "));
-    if (errors.length) details.push("تأیید نشد: " + errors.join("، "));
-    if (missing.length || errors.length) {
-      details.push("تشخیص صفحه: " + totalCheckboxes + " کنترل چک‌باکس؛ پنجره‌ها: " +
-        (modalIds.length ? modalIds.join("، ") : "هیچ ModalWindowInner ساخته نشده") +
-        "؛ فراخوانی تنظیمات: " + (openedByApi ? "موفق" : (apiErrors.length ? apiErrors.join("، ") : "تابع‌های TSETMC در این پنجره پیدا نشدند")));
-    }
-    return {
-      ok: !missing.length && !errors.length,
-      message: !missing.length && !errors.length
-        ? "وضعیت هر هفت تنظیم از روی کنترل‌های واقعی صفحه بررسی شد. " +
-          (changed.length ? details.join("؛ ") : "همه از قبل فعال بودند.")
-        : details.join("؛ ")
-    };
   }
   function findQueryButton() {
     return document.querySelector('#SettingsDesc a.MwQuery') ||
@@ -569,18 +422,6 @@
         try {
           var selected = await executeFilter(f);
           if (!selected || !selected.ok) throw new Error('ثبت یا انتخاب فیلتر تأیید نشد.');
-          // تنظیمات فقط پس از بازشدن واقعی دیده‌بان و انتخاب اولین فیلتر اجرا می‌شود.
-          // اگر پنجره هنوز آماده نباشد، در فیلتر بعدی دوباره تلاش می‌کنیم.
-          if (!settingsAttempted && settingsAttempts < 3) {
-            settingsAttempts++;
-            try {
-              var settingsResult = await syncWatchlistSettings();
-              eventLine(settingsResult.message, settingsResult.ok ? '#9fe6c5' : '#ffd27d');
-              if (settingsResult.ok) settingsAttempted = true;
-            } catch (settingsError) {
-              eventLine('تنظیم خودکار دیده‌بان ناموفق بود: ' + (settingsError.message || settingsError), '#ffd27d');
-            }
-          }
           status('فیلتر «' + f.name + '» ثبت شد؛ در حال خواندن خروجی دیده‌بان ...');
           // TSETMC refreshes its shared watchlist asynchronously after a saved
           // filter is selected. Give the page time to replace the previous rows.
