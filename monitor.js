@@ -190,15 +190,6 @@
       }
       return null;
     }
-    function getMenuItem() {
-      var docs = pageDocuments();
-      for (var d = 0; d < docs.length; d++) {
-        var item = docs[d].querySelector("#id1");
-        if (item && isVisible(item)) return { doc: docs[d], el: item };
-      }
-      return null;
-    }
-
     var docs = pageDocuments();
     var openedByApi = false, apiErrors = [];
 
