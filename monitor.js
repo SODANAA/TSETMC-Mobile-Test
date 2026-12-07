@@ -179,103 +179,111 @@
         return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden";
       } catch (e) { return false; }
     }
-    function getControl(item, visibleOnly) {
+    function getControl(item) {
       var docs = pageDocuments();
       for (var d = 0; d < docs.length; d++) {
         var matches = Array.from(docs[d].querySelectorAll('[role="checkbox"][aria-label]'));
         for (var j = 0; j < matches.length; j++) {
           var el = matches[j];
-          if (norm(el.getAttribute("aria-label")) === norm(item.aria) &&
-              (!visibleOnly || isVisible(el))) return el;
+          if (norm(el.getAttribute("aria-label")) === norm(item.aria)) return el;
         }
       }
       return null;
     }
-    async function waitForVisibleId1(doc, timeout) {
-      var until = Date.now() + (timeout || 3500);
-      while (Date.now() < until) {
-        var item = doc.querySelector("#id1");
-        if (item && isVisible(item)) return item;
-        await sleep(150);
+    function getMenuItem() {
+      var docs = pageDocuments();
+      for (var d = 0; d < docs.length; d++) {
+        var item = docs[d].querySelector("#id1");
+        if (item && isVisible(item)) return { doc: docs[d], el: item };
       }
       return null;
     }
-    async function openSettings(doc) {
-      // The confirmed TSETMC navigation requires two steps:
-      // toolbar MwPreview, then the menu item #id1.
-      var menuItem = doc.querySelector("#id1");
-      if (!menuItem || !isVisible(menuItem)) {
-        var preview = doc.querySelector("#SettingsDesc > div:nth-child(1) > a.TopIcon.MwIcon.MwPreview") ||
-          doc.querySelector("#SettingsDesc a.TopIcon.MwIcon.MwPreview");
-        if (!preview || !isVisible(preview)) return false;
-        click(preview);
-        menuItem = await waitForVisibleId1(doc, 3500);
-      }
-      if (!menuItem) return false;
-      click(menuItem);
-      await sleep(300);
-      return true;
-    }
 
-    var changed = [], errors = [], missing = [];
     var docs = pageDocuments();
-    var firstDoc = docs.find(function (doc) {
-      return !!doc.querySelector("#SettingsDesc a.TopIcon.MwIcon.MwPreview") ||
-             !!doc.querySelector("#id1");
+    var toolbarDoc = docs.find(function (doc) {
+      return !!doc.querySelector("#SettingsDesc > div:nth-child(1) > a.TopIcon.MwIcon.MwPreview");
     }) || document;
+    var menu = getMenuItem();
 
-    for (var k = 0; k < required.length; k++) {
-      var item = required[k];
-      var control = getControl(item, true);
-
-      // Each option's own TSETMC handler closes the settings windows.
-      // Reopen the same real settings route before locating each next option.
-      if (!control) {
-        var opened = await openSettings(firstDoc);
-        if (!opened) {
-          missing.push(item.label + " (منوی تنظیمات #id1 باز نشد)");
-          continue;
-        }
-        var deadline = Date.now() + 3500;
-        while (!control && Date.now() < deadline) {
-          await sleep(150);
-          control = getControl(item, true);
-        }
+    // TSETMC's confirmed settings navigation: open the MwPreview toolbar menu,
+    // then click its #id1 settings entry.
+    if (!menu) {
+      var preview = toolbarDoc.querySelector("#SettingsDesc > div:nth-child(1) > a.TopIcon.MwIcon.MwPreview");
+      if (preview && isVisible(preview)) click(preview);
+      var menuDeadline = Date.now() + 5000;
+      while (!menu && Date.now() < menuDeadline) {
+        await sleep(150);
+        menu = getMenuItem();
       }
-      if (!control) {
+    }
+    if (menu) {
+      click(menu.el);
+      await sleep(500);
+    }
+
+    // Do not filter by visibility here: TSETMC keeps some ModalWindowInner
+    // controls in the DOM while hiding their popup. Their inline onclick
+    // handlers still update mw.Settings and call SaveParams.
+    var controls = required.map(function (item) {
+      return { item: item, el: getControl(item) };
+    });
+    var found = controls.filter(function (x) { return !!x.el; }).length;
+
+    // Give TSETMC time to construct its settings modal after #id1.
+    var deadline = Date.now() + 3500;
+    while (found < required.length && Date.now() < deadline) {
+      await sleep(180);
+      controls = required.map(function (item) {
+        return { item: item, el: getControl(item) };
+      });
+      found = controls.filter(function (x) { return !!x.el; }).length;
+    }
+
+    var changed = [], missing = [], errors = [];
+    // Capture all controls before clicking: each inline handler may call
+    // HideAllWindow(), hiding the popup containing the remaining controls.
+    for (var k = 0; k < controls.length; k++) {
+      var entry = controls[k], el = entry.el, item = entry.item;
+      if (!el) {
         missing.push(item.label);
         continue;
       }
-
-      var current = control.getAttribute("aria-checked");
-      if (current === "true") continue;
-      if (current !== "false") {
-        errors.push(item.label + " (وضعیت نامشخص)");
+      var state = el.getAttribute("aria-checked");
+      if (state === "true") continue;
+      if (state !== "false") {
+        errors.push(item.label + " (aria-checked نامشخص)");
         continue;
       }
-
-      click(control);
-      await sleep(350);
-      if (control.getAttribute("aria-checked") === "true") {
-        changed.push(item.label);
-      } else {
-        // If TSETMC replaced the modal node after the click, re-open and verify.
-        await openSettings(firstDoc);
-        await sleep(250);
-        var verify = getControl(item, true);
-        if (verify && verify.getAttribute("aria-checked") === "true") changed.push(item.label);
+      try {
+        click(el);
+        await sleep(180);
+        if (el.getAttribute("aria-checked") === "true") changed.push(item.label);
         else errors.push(item.label);
+      } catch (e) {
+        errors.push(item.label + " (" + (e.message || e) + ")");
       }
     }
 
+    var totalCheckboxes = 0, modalIds = [];
+    pageDocuments().forEach(function (doc) {
+      totalCheckboxes += doc.querySelectorAll('[role="checkbox"][aria-label]').length;
+      Array.from(doc.querySelectorAll('[id^="ModalWindowInner"]')).forEach(function (el) {
+        if (modalIds.indexOf(el.id) < 0) modalIds.push(el.id);
+      });
+    });
     var details = [];
     if (changed.length) details.push("فعال شد: " + changed.join("، "));
-    if (missing.length) details.push("پیدا نشد: " + missing.join("، "));
+    if (missing.length) details.push("عنصر در DOM ساخته نشده: " + missing.join("، "));
     if (errors.length) details.push("تأیید نشد: " + errors.join("، "));
+    if (missing.length || errors.length) {
+      details.push("تشخیص صفحه: " + totalCheckboxes + " کنترل چک‌باکس؛ پنجره‌ها: " +
+        (modalIds.length ? modalIds.join("، ") : "هیچ ModalWindowInner ساخته نشده"));
+    }
     return {
       ok: !missing.length && !errors.length,
       message: !missing.length && !errors.length
-        ? "هر هفت تنظیم دیده‌بان بررسی شد. " + (changed.length ? details.join("؛ ") : "همه از قبل فعال بودند.")
+        ? "وضعیت هر هفت تنظیم از روی کنترل‌های واقعی صفحه بررسی شد. " +
+          (changed.length ? details.join("؛ ") : "همه از قبل فعال بودند.")
         : details.join("؛ ")
     };
   }
