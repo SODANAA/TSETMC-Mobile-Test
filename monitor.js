@@ -146,80 +146,92 @@
     return { found: true, ok: after === wanted, state: after };
   }
   async function syncWatchlistSettings() {
-    var settingsPanel = findSettingsPanel();
-    if (!settingsPanel) {
-      // Exact toolbar selector used by TSETMC's legacy MarketWatch settings icon.
-      var exactTrigger = document.querySelector("#SettingsDesc > div:nth-child(1) > a.TopIcon.MwIcon.MwPreview");
-      if (exactTrigger && visible(exactTrigger)) {
-        click(exactTrigger);
-      } else {
-        var triggers = Array.from(document.querySelectorAll('a,button,div,span,i,img,[title],[aria-label],[onclick]'))
-          .filter(function (el) {
+    // TSETMC legacy controls are globally rendered role=checkbox DIVs.
+    // Do not require a guessed settings-panel structure or window.mw exposure.
+    var required = [
+      { aria: "بارگذاری اطلاعات حقیقی حقوقی", label: "حقیقی و حقوقی" },
+      { aria: "بارگذاری آمارهای کلیدی", label: "آمارهای کلیدی" },
+      { aria: "بارگذاری تاریخچه قیمت ها", label: "تاریخچه قیمت‌ها" },
+      { aria: "نمایش اوراق سهام در دیده بان", label: "سهام" },
+      { aria: "نمایش اوراق بازار پایه در دیده بان", label: "فرابورس - بازار پایه" },
+      { aria: "نمایش صندوق های سرمایه گذاری در دیده بان", label: "صندوق سرمایه‌گذاری" },
+      { aria: "نمایش هر دو بازار بورس و فرابورس در دیده بان", label: "بورس و فرابورس و انرژی", market: true }
+    ];
+
+    function getControl(item) {
+      return Array.from(document.querySelectorAll('[role="checkbox"][aria-label]'))
+        .find(function (el) {
+          return norm(el.getAttribute("aria-label")) === norm(item.aria) && visible(el);
+        }) || null;
+    }
+
+    var controls = [], missing = [];
+    for (var n = 0; n < required.length; n++) {
+      var found = getControl(required[n]);
+      if (!found) missing.push(required[n].label);
+      else controls.push({ item: required[n], el: found });
+    }
+
+    // If controls are not yet present, open the settings dialog once and retry.
+    if (missing.length) {
+      var trigger = document.querySelector("#SettingsDesc > div:nth-child(1) > a.TopIcon.MwIcon.MwPreview");
+      if (trigger && visible(trigger)) click(trigger);
+      else {
+        var settingsTrigger = Array.from(document.querySelectorAll('a,button,[title],[aria-label],[onclick]'))
+          .find(function (el) {
             if (!visible(el)) return false;
             var t = norm((el.innerText || el.textContent || "") + " " +
-              (el.getAttribute("title") || "") + " " + (el.getAttribute("aria-label") || "") +
-              " " + (el.getAttribute("data-original-title") || ""));
-            return /^تنظیمات$|^settings$/i.test(t) || /تنظیمات\s*دیده\s*بان/.test(t);
+              (el.getAttribute("title") || "") + " " + (el.getAttribute("aria-label") || ""));
+            return /^تنظیمات$|^settings$/.test(t) || /تنظیمات\s*دیده\s*بان/.test(t);
           });
-        triggers.sort(function (a, b) {
-          return settingText(a).length - settingText(b).length;
-        });
-        if (triggers[0]) click(settingActionNode(triggers[0], document.documentElement));
+        if (settingsTrigger) click(settingsTrigger);
       }
       var deadline = Date.now() + 7000;
-      while (!settingsPanel && Date.now() < deadline) {
+      while (missing.length && Date.now() < deadline) {
         await sleep(180);
-        settingsPanel = findSettingsPanel();
+        controls = [];
+        missing = [];
+        for (var m = 0; m < required.length; m++) {
+          var retry = getControl(required[m]);
+          if (!retry) missing.push(required[m].label);
+          else controls.push({ item: required[m], el: retry });
+        }
       }
     }
-    if (!settingsPanel) {
-      return { ok: false, message: "پنجره تنظیمات دیده‌بان پیدا نشد؛ هیچ گزینه‌ای تغییر نکرد." };
+
+    if (missing.length) {
+      return { ok: false, message: "این گزینه‌ها در پنجره تنظیمات پیدا نشدند: " + missing.join("، ") + ". پنجره تنظیمات دیده‌بان را باز کن و دوباره پایش را بزن." };
     }
 
-    // Exact TSETMC settings variables confirmed from the live page.
-    // Only switch values that are currently OFF; never blindly click toggles.
-    var settings = window.mw && window.mw.Settings;
-    if (!settings) return { ok: false, message: "تنظیمات داخلی TSETMC در دسترس نیست؛ هیچ گزینه‌ای تغییر نکرد." };
-    var changed = [], missingSettings = [];
-    function ensureSetting(key, wanted, label) {
-      if (typeof settings[key] === "undefined") return false;
-      if (Number(settings[key]) !== wanted) {
-        settings[key] = wanted;
-        changed.push(label);
+    var changed = [], errors = [];
+    for (var k = 0; k < controls.length; k++) {
+      var entry = controls[k], el = entry.el;
+      var state = el.getAttribute("aria-checked");
+      if (state === "true") {
+        if (entry.item.market) {
+          // The exact onclick supplied by the user sets mw.Settings.Market=0.
+          var handler = el.getAttribute("onclick") || "";
+          if (!/Market\s*=\s*0/.test(handler)) errors.push(entry.item.label);
+        }
+        continue;
       }
-      return true;
-    }
-    var requiredSettings = [
-      ["LoadClientType", 1, "حقیقی و حقوقی"],
-      ["LoadInstStat", 1, "آمارهای کلیدی"],
-      ["LoadInstHistory", 1, "تاریخچه قیمت‌ها"],
-      ["ShowSaham", 1, "سهام"],
-      ["ShowPayeFarabourse", 1, "فرابورس - بازار پایه"],
-      ["ShowSandoogh", 1, "صندوق سرمایه‌گذاری"],
-      ["Market", 0, "بورس و فرابورس و انرژی"]
-    ];
-    for (var q = 0; q < requiredSettings.length; q++) {
-      var item = requiredSettings[q];
-      if (!ensureSetting(item[0], item[1], item[2])) missingSettings.push(item[2]);
-    }
-    if (changed.length && typeof mw.SaveParams === "function") mw.SaveParams();
-    if (changed.indexOf("حقیقی و حقوقی") >= 0 && typeof mw.LoadClientType === "function") mw.LoadClientType();
-    if (changed.indexOf("آمارهای کلیدی") >= 0 && typeof mw.LoadInstStat === "function") mw.LoadInstStat();
-    if (changed.indexOf("تاریخچه قیمت‌ها") >= 0 && typeof mw.LoadInstHistory === "function") mw.LoadInstHistory();
-    if (changed.some(function (name) {
-      return ["سهام", "فرابورس - بازار پایه", "صندوق سرمایه‌گذاری", "بورس و فرابورس و انرژی"].indexOf(name) >= 0;
-    })) {
-      if (typeof mw.RemoveAllData === "function") mw.RemoveAllData();
-      if (typeof mw.RenderData === "function") mw.RenderData();
-      if (typeof mw.SortData === "function") mw.SortData();
+      if (state !== "false") {
+        errors.push(entry.item.label);
+        continue;
+      }
+      click(el);
+      await sleep(250);
+      var refreshed = getControl(entry.item) || el;
+      if (refreshed.getAttribute("aria-checked") === "true") changed.push(entry.item.label);
+      else errors.push(entry.item.label);
     }
 
-    var message = missingSettings.length
-      ? "بعضی تنظیمات داخلی پیدا نشد: " + missingSettings.join("، ") + "."
-      : "تنظیمات دیده‌بان بررسی شد؛ هر سه اطلاعات تکمیلی، سه نوع اوراق و بازار «بورس و فرابورس و انرژی» تنظیم شدند.";
-    if (changed.length) message += " موارد اصلاح‌شده: " + changed.join("، ") + ".";
-    else message += " همه موارد از قبل درست بودند؛ چیزی بی‌دلیل تغییر نکرد.";
-    return { ok: !missingSettings.length, message: message };
+    var message = errors.length
+      ? "وضعیت این گزینه‌ها تأیید نشد: " + errors.join("، ") + "."
+      : "هر هفت تنظیم دیده‌بان تأیید شد.";
+    if (changed.length) message += " فعال/اصلاح شد: " + changed.join("، ") + ".";
+    else if (!errors.length) message += " همه از قبل درست بودند و تغییری لازم نبود.";
+    return { ok: !errors.length, message: message };
   }
   function findQueryButton() {
     return document.querySelector('#SettingsDesc a.MwQuery') ||
