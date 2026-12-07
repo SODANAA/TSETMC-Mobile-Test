@@ -11,7 +11,7 @@
   }).slice(0, 20);
   if (!filters.length) { alert('در فایل هیچ فیلتر فعالی پیدا نشد.'); return; }
   window.__tswMobileMonitor = true;
-  var stopped = false, busy = false, timer = null, state = new Map(), settingsAttempted = false;
+  var stopped = false, busy = false, timer = null, state = new Map(), settingsAttempted = false, settingsAttempts = 0;
   var norm = function (s) {
     return String(s || '').normalize('NFKC').replace(/[\u200c\u200d\u200e\u200f\ufeff]/g, '')
       .replace(/[\u064b-\u065f\u0670ـ]/g, '').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
@@ -532,16 +532,6 @@
     busy = true;
     var cycleStarted = Date.now();
     try {
-      // Apply the TSETMC watchlist settings once before processing filters.
-      if (!settingsAttempted) {
-        settingsAttempted = true;
-        try {
-          var settingsResult = await syncWatchlistSettings();
-          eventLine(settingsResult.message, settingsResult.ok ? '#9fe6c5' : '#ffd27d');
-        } catch (settingsError) {
-          eventLine('تنظیم خودکار دیده‌بان ناموفق بود: ' + (settingsError.message || settingsError), '#ffd27d');
-        }
-      }
       // همان چرخه افزونه: همه فیلترها در یک دور، روی یک دیده‌بان مشترک.
       for (var i = 0; i < filters.length; i++) {
         if (stopped) break;
@@ -550,6 +540,18 @@
         try {
           var selected = await executeFilter(f);
           if (!selected || !selected.ok) throw new Error('ثبت یا انتخاب فیلتر تأیید نشد.');
+          // تنظیمات فقط پس از بازشدن واقعی دیده‌بان و انتخاب اولین فیلتر اجرا می‌شود.
+          // اگر پنجره هنوز آماده نباشد، در فیلتر بعدی دوباره تلاش می‌کنیم.
+          if (!settingsAttempted && settingsAttempts < 3) {
+            settingsAttempts++;
+            try {
+              var settingsResult = await syncWatchlistSettings();
+              eventLine(settingsResult.message, settingsResult.ok ? '#9fe6c5' : '#ffd27d');
+              if (settingsResult.ok) settingsAttempted = true;
+            } catch (settingsError) {
+              eventLine('تنظیم خودکار دیده‌بان ناموفق بود: ' + (settingsError.message || settingsError), '#ffd27d');
+            }
+          }
           status('فیلتر «' + f.name + '» ثبت شد؛ در حال خواندن خروجی دیده‌بان ...');
           // TSETMC refreshes its shared watchlist asynchronously after a saved
           // filter is selected. Give the page time to replace the previous rows.
