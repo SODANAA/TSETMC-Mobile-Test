@@ -297,6 +297,14 @@
     return t;
   }
   function symbolNameFromRow(row) {
+    // The legacy watchlist exposes the ticker as an <a class="inst"> inside
+    // each .t0c.t0c1 row. Prefer that exact ticker label over other cells.
+    var instLink = row.matches && row.matches("a.inst") ? row :
+      row.querySelector("a.inst[href*='i='],a.inst,[class~='inst']");
+    if (instLink) {
+      var ticker = cleanSymbolCandidate(instLink.innerText || instLink.textContent || instLink.getAttribute("title"));
+      if (ticker) return ticker;
+    }
     var codedNodes = Array.from(row.querySelectorAll("a,[onclick],[data-inscode],[data-ins-code]"));
     for (var i = 0; i < codedNodes.length; i++) {
       if (instrumentCodeFromElement(codedNodes[i])) {
@@ -343,7 +351,7 @@
   function snapshot() {
     // Match the original extension's reader: collect both rows with InsCode
     // and text-only ticker rows instead of depending on one row shape.
-    var rows = Array.from(document.querySelectorAll("tr,[role='row'],#main > div[id]")).filter(visible);
+    var rows = Array.from(document.querySelectorAll("tr,[role='row'],#main > div[id],.t0c.t0c1")).filter(visible);
     var byCode = new Map(), byName = new Map();
     var tables = Array.from(document.querySelectorAll("table")).filter(visible);
     rows.forEach(function (row) {
