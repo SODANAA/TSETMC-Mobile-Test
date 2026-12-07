@@ -378,6 +378,16 @@
       if (scopes.some(function (scope) { return empty.test(norm(scope.innerText || scope.textContent)); })) {
         return { valid: true, rows: new Map(), emptyConfirmed: true, reason: "پیام بدون نتیجه در محدوده دیده‌بان دیده شد" };
       }
+      // An actual watchlist table with its header present and no data rows is
+      // a legitimate zero-result filter, not a monitoring error.
+      if (watchlistTable) {
+        var bodyRows = Array.from(watchlistTable.querySelectorAll("tbody tr")).filter(visible);
+        var allRows = Array.from(watchlistTable.querySelectorAll("tr")).filter(visible);
+        var hasHeader = allRows.some(function (tr) { return tr.querySelector("th"); });
+        if (hasHeader && bodyRows.length === 0) {
+          return { valid: true, rows: new Map(), emptyConfirmed: true, reason: "جدول دیده‌بان آماده است اما این فیلتر خروجی ندارد" };
+        }
+      }
     }
     return { valid: false, rows: new Map(), reason: "ردیف معتبر دیده‌بان پیدا نشد یا جدول هنوز به‌روزرسانی نشده است" };
   }
