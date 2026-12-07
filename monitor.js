@@ -91,7 +91,6 @@
   async function executeFilter(f) {
     if (!location.hostname.includes('tsetmc.com')) throw new Error('این فرمان فقط در صفحه TSETMC اجرا می‌شود.');
     var filterList = function () { return document.querySelector('#FilterIndex'); };
-    var isBlank = function (el) { return !String(el && el.value || '').trim(); };
     var list = filterList();
     if (!list) {
       var queryButton = findQueryButton();
@@ -99,7 +98,7 @@
       list = await waitFor(filterList, 10000);
     }
 
-    // فیلتر ثبت‌شده فقط انتخاب می‌شود؛ ثبت دوباره یا ساخت نسخه تکراری ممنوع.
+    // اگر فیلتر از قبل ثبت شده، فقط همان را انتخاب کن.
     var existing = findSaved(list, norm(f.name));
     if (existing) {
       click(existing);
@@ -107,62 +106,43 @@
       return { ok: true, message: 'فیلتر ثبت‌شده انتخاب شد.' };
     }
 
-    var editor = visibleFilterEditor();
-    var nameInput = visibleFilterNameInput();
-    var hasSavedEntries = Array.from(list.children).some(function (child) {
-      if (!visible(child) || child.matches('.awesome.black')) return false;
-      return Boolean(norm(child.innerText || child.textContent));
-    });
-
-    // فرم خالی اولیه فقط برای اولین فیلتر مجاز است.
-    var canUseInitialBlankDraft = !hasSavedEntries && editor && nameInput && isBlank(editor) && isBlank(nameInput);
-    if (!canUseInitialBlankDraft) {
-      var addButton = Array.from(list.children).find(function (el) {
-        return visible(el) && el.classList && el.classList.contains('awesome') && el.classList.contains('black');
-      }) || Array.from(list.querySelectorAll(':scope > .awesome.black')).find(visible);
-      if (!addButton) throw new Error('دکمه افزودن شیت جدید پیدا نشد؛ فیلتر قبلی برای جلوگیری از جایگزینی حفظ شد.');
-
-      click(addButton);
-      var draft = await waitFor(function () {
-        var nextEditor = visibleFilterEditor();
-        var nextName = visibleFilterNameInput();
-        if (!nextEditor || !nextName || !isBlank(nextEditor) || !isBlank(nextName)) return null;
-        return { editor: nextEditor, nameInput: nextName };
-      }, 8000).catch(function () { return null; });
-      if (!draft) throw new Error('پس از افزودن شیت، فرم خالی و مستقل تأیید نشد؛ ثبت فیلتر متوقف شد.');
-      editor = draft.editor;
-      nameInput = draft.nameInput;
+    // فرم فعلی فیلترنویسی را استفاده کن؛ هیچ شیت تازه‌ای ساخته نمی‌شود.
+    var getEditorPair = function () {
+      var editor = visibleFilterEditor();
+      var nameInput = visibleFilterNameInput();
+      return editor && nameInput ? { editor: editor, nameInput: nameInput } : null;
+    };
+    var pair = getEditorPair();
+    if (!pair) {
+      var queryButton = findQueryButton();
+      if (queryButton) click(queryButton);
+      pair = await waitFor(getEditorPair, 10000);
     }
 
-    // قبل از نوشتن، دوباره فیلدهای قابل‌مشاهده و خالی بررسی می‌شوند.
-    editor = visibleFilterEditor();
-    nameInput = visibleFilterNameInput();
-    if (!editor || !nameInput || !isBlank(editor) || !isBlank(nameInput)) {
-      throw new Error('فرم جدید خالی و مستقل نیست؛ فیلتر قبلی تغییر داده نشد.');
-    }
-    setValue(nameInput, f.name);
-    setValue(editor, f.code);
-    if (String(editor.value || '').trim() !== String(f.code).trim() ||
-        String(nameInput.value || '').trim() !== String(f.name).trim()) {
+    // مقدارهای فرم فعلی جایگزین می‌شوند؛ خالی بودن فرم شرط نیست.
+    setValue(pair.nameInput, f.name);
+    setValue(pair.editor, f.code);
+    if (String(pair.editor.value || '').trim() !== String(f.code).trim() ||
+        String(pair.nameInput.value || '').trim() !== String(f.name).trim()) {
       throw new Error('نام یا کد فیلتر در فرم قرار نگرفت؛ ثبت انجام نشد.');
     }
 
     var filterContent = Array.from(document.querySelectorAll('#FilterContent')).find(visible);
-    var area = filterContent || (editor.closest && editor.closest('#FilterContent')) || editor.parentElement;
+    var area = filterContent || (pair.editor.closest && pair.editor.closest('#FilterContent')) || pair.editor.parentElement;
     var saveLabels = /^(ثبت|ذخیره|ذخیره تغییرات|تأیید|تایید|save|ok)$/i;
     var saveButton = area && Array.from(area.querySelectorAll('a,button,div,input')).find(function (el) {
       var label = norm(el.innerText || el.textContent || el.value ||
         el.getAttribute('title') || el.getAttribute('aria-label'));
       return visible(el) && saveLabels.test(label);
     });
-    if (!saveButton) throw new Error('دکمه قطعی «ثبت» فیلتر پیدا نشد؛ ذخیره انجام نشد.');
+    if (!saveButton) throw new Error('دکمه «ثبت» فیلتر پیدا نشد؛ ذخیره انجام نشد.');
     click(saveButton);
 
     list = await waitFor(filterList, 10000);
     var match = await waitFor(function () { return findSaved(filterList(), norm(f.name)); }, 10000);
     click(match);
     await sleep(1500);
-    return { ok: true, message: 'شیت مستقل فیلتر ثبت و انتخاب شد.' };
+    return { ok: true, message: 'فیلتر ثبت و انتخاب شد.' };
   }
   function symbolInfo(row) {
     var cells = Array.from(row.querySelectorAll('td,[role="cell"],.t0c')).filter(visible);
