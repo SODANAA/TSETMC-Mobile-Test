@@ -343,7 +343,7 @@
   function snapshot() {
     // Match the original extension's reader: collect both rows with InsCode
     // and text-only ticker rows instead of depending on one row shape.
-    var rows = Array.from(document.querySelectorAll("tr,[role='row'],#main > div[id],.t0c.t0c1")).filter(visible);
+    var rows = Array.from(document.querySelectorAll("tr,[role='row'],#main > div[id]")).filter(visible);
     var byCode = new Map(), byName = new Map();
     var tables = Array.from(document.querySelectorAll("table")).filter(visible);
     rows.forEach(function (row) {
