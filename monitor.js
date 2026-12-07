@@ -11,7 +11,7 @@
   }).slice(0, 20);
   if (!filters.length) { alert('در فایل هیچ فیلتر فعالی پیدا نشد.'); return; }
   window.__tswMobileMonitor = true;
-  var stopped = false, busy = false, timer = null, state = new Map(), currentIndex = 0;
+  var stopped = false, busy = false, timer = null, state = new Map();
   var norm = function (s) {
     return String(s || '').normalize('NFKC').replace(/[\u200c\u200d\u200e\u200f\ufeff]/g, '')
       .replace(/[\u064b-\u065f\u0670ـ]/g, '').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
@@ -77,86 +77,155 @@
     }
     throw new Error('بخش فیلتر TSETMC پیدا نشد.');
   }
+  function visibleFilterEditor() {
+    return Array.from(document.querySelectorAll('#InputFilterCode')).find(visible) || null;
+  }
+  function visibleFilterNameInput() {
+    return Array.from(document.querySelectorAll('#InputFilterName,#FilterName,#InputFilterTitle,#FilterTitle')).find(visible) || null;
+  }
   async function executeFilter(f) {
     if (!location.hostname.includes('tsetmc.com')) throw new Error('این فرمان فقط در صفحه TSETMC اجرا می‌شود.');
     var filterList = function () { return document.querySelector('#FilterIndex'); };
-    var click = function (el) {
-      if (!el) throw new Error('عنصر موردنیاز در دیده‌بان پیدا نشد.');
-      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
-    };
-
-    // Mirror the proven 0.9.28.11 extension flow: select an exact saved
-    // filter first; only create it once when it genuinely does not exist.
+    var isBlank = function (el) { return !String(el && el.value || '').trim(); };
     var list = filterList();
-    var existing = list && findSaved(list, norm(f.name));
+    if (!list) {
+      var queryButton = findQueryButton();
+      if (queryButton) click(queryButton);
+      list = await waitFor(filterList, 10000);
+    }
+
+    // فیلتر ثبت‌شده فقط انتخاب می‌شود؛ ثبت دوباره یا ساخت نسخه تکراری ممنوع.
+    var existing = findSaved(list, norm(f.name));
     if (existing) {
       click(existing);
-      await sleep(1200);
-      return { ok: true, message: 'فیلتر موجود انتخاب شد؛ شیت تازه‌ای ساخته نشد.' };
+      await sleep(1500);
+      return { ok: true, message: 'فیلتر ثبت‌شده انتخاب شد.' };
     }
 
-    var editor = document.querySelector('#InputFilterCode');
-    if (!editor) {
-      var queryButton = findQueryButton();
-      if (!list && queryButton) click(queryButton);
-      list = await waitFor(filterList, 10000);
+    var editor = visibleFilterEditor();
+    var nameInput = visibleFilterNameInput();
+    var hasSavedEntries = Array.from(list.children).some(function (child) {
+      if (!visible(child) || child.matches('.awesome.black')) return false;
+      return Boolean(norm(child.innerText || child.textContent));
+    });
 
-      existing = findSaved(list, norm(f.name));
-      if (existing) {
-        click(existing);
-        await sleep(1200);
-        return { ok: true, message: 'فیلتر موجود انتخاب شد؛ شیت تازه‌ای ساخته نشد.' };
-      }
+    // فرم خالی اولیه فقط برای اولین فیلتر مجاز است.
+    var canUseInitialBlankDraft = !hasSavedEntries && editor && nameInput && isBlank(editor) && isBlank(nameInput);
+    if (!canUseInitialBlankDraft) {
+      var addButton = Array.from(list.children).find(function (el) {
+        return visible(el) && el.classList && el.classList.contains('awesome') && el.classList.contains('black');
+      }) || Array.from(list.querySelectorAll(':scope > .awesome.black')).find(visible);
+      if (!addButton) throw new Error('دکمه افزودن شیت جدید پیدا نشد؛ فیلتر قبلی برای جلوگیری از جایگزینی حفظ شد.');
 
-      editor = await waitFor(function () { return document.querySelector('#InputFilterCode'); }, 1800).catch(function () { return null; });
-      if (!editor) {
-        var addButton = document.querySelector('#FilterIndex > .awesome.black');
-        if (!addButton) throw new Error('دکمه افزودن فیلتر جدید در فهرست TSETMC پیدا نشد.');
-        click(addButton);
-        editor = await waitFor(function () { return document.querySelector('#InputFilterCode'); }, 10000);
-      }
+      click(addButton);
+      var draft = await waitFor(function () {
+        var nextEditor = visibleFilterEditor();
+        var nextName = visibleFilterNameInput();
+        if (!nextEditor || !nextName || !isBlank(nextEditor) || !isBlank(nextName)) return null;
+        return { editor: nextEditor, nameInput: nextName };
+      }, 8000).catch(function () { return null; });
+      if (!draft) throw new Error('پس از افزودن شیت، فرم خالی و مستقل تأیید نشد؛ ثبت فیلتر متوقف شد.');
+      editor = draft.editor;
+      nameInput = draft.nameInput;
     }
 
-    var nameInput = document.querySelector('#InputFilterName,#FilterName,#InputFilterTitle,#FilterTitle');
-    if (!nameInput) throw new Error('کادر نام فیلتر پیدا نشد؛ برای جلوگیری از ساخت فیلتر بدون نام، ذخیره انجام نشد.');
+    // قبل از نوشتن، دوباره فیلدهای قابل‌مشاهده و خالی بررسی می‌شوند.
+    editor = visibleFilterEditor();
+    nameInput = visibleFilterNameInput();
+    if (!editor || !nameInput || !isBlank(editor) || !isBlank(nameInput)) {
+      throw new Error('فرم جدید خالی و مستقل نیست؛ فیلتر قبلی تغییر داده نشد.');
+    }
     setValue(nameInput, f.name);
-    if (!setValue(editor, f.code)) throw new Error('کادر کد فیلتر پیدا نشد.');
-    if (String(editor.value || '').trim() !== String(f.code).trim() || String(nameInput.value || '').trim() !== String(f.name).trim()) {
-      throw new Error('نام یا کد فیلتر در فرم قرار نگرفت؛ ذخیره انجام نشد.');
+    setValue(editor, f.code);
+    if (String(editor.value || '').trim() !== String(f.code).trim() ||
+        String(nameInput.value || '').trim() !== String(f.name).trim()) {
+      throw new Error('نام یا کد فیلتر در فرم قرار نگرفت؛ ثبت انجام نشد.');
     }
 
-    var area = document.querySelector('#FilterContent') || (editor.closest && editor.closest('#FilterContent')) || editor.parentElement;
+    var filterContent = Array.from(document.querySelectorAll('#FilterContent')).find(visible);
+    var area = filterContent || (editor.closest && editor.closest('#FilterContent')) || editor.parentElement;
     var saveLabels = /^(ثبت|ذخیره|ذخیره تغییرات|تأیید|تایید|save|ok)$/i;
     var saveButton = area && Array.from(area.querySelectorAll('a,button,div,input')).find(function (el) {
-      var label = norm(el.innerText || el.textContent || el.value || el.getAttribute('title') || el.getAttribute('aria-label'));
+      var label = norm(el.innerText || el.textContent || el.value ||
+        el.getAttribute('title') || el.getAttribute('aria-label'));
       return visible(el) && saveLabels.test(label);
     });
-    if (!saveButton) throw new Error('دکمه قطعی ثبت فیلتر پیدا نشد؛ برای جلوگیری از ایجاد فیلتر خالی، عملیات متوقف شد.');
+    if (!saveButton) throw new Error('دکمه قطعی «ثبت» فیلتر پیدا نشد؛ ذخیره انجام نشد.');
     click(saveButton);
 
     list = await waitFor(filterList, 10000);
     var match = await waitFor(function () { return findSaved(filterList(), norm(f.name)); }, 10000);
     click(match);
-    await sleep(1200);
-    return { ok: true, message: 'فیلتر ثبت و انتخاب شد.' };
+    await sleep(1500);
+    return { ok: true, message: 'شیت مستقل فیلتر ثبت و انتخاب شد.' };
   }
   function symbolInfo(row) {
     var cells = Array.from(row.querySelectorAll('td,[role="cell"],.t0c')).filter(visible);
-    var compact = cells.map(function (c) { return norm(c.innerText || c.textContent); }).filter(function (t) { return t && t.length <= 20 && !/\s/.test(t) && /[آ-یA-Za-z]/.test(t); });
-    var name = compact.sort(function (a,b) { return a.length-b.length; })[0] || "";
-    if (!name) return null;
-    var id = "", links = Array.from(row.querySelectorAll("a[href]"));
-    links.some(function(a) { var m = (a.getAttribute("href") || "").match(/(?:instInfo\/|i=)(\d{8,})/i); if (m) { id=m[1]; return true; } return false; });
-    if (!id) ["data-inscode","data-id","inscode","instrumentid"].some(function(k) { var v=row.getAttribute(k); if(v && /^\d{8,}$/.test(v)){id=v;return true;} return false; });
-    return {name:name,id:id};
+    var table = row.closest('table');
+    if (table) {
+      var headerRow = Array.from(table.querySelectorAll('tr')).find(function (tr) { return tr.querySelector('th'); });
+      if (headerRow) {
+        var headers = Array.from(headerRow.querySelectorAll('th')).map(function (th) { return norm(th.innerText || th.textContent); });
+        var symbolIndex = headers.findIndex(function (h) { return /^(نماد|کد نماد|symbol|ticker)$/i.test(h); });
+        if (symbolIndex >= 0 && cells[symbolIndex]) {
+          var headerName = norm(cells[symbolIndex].innerText || cells[symbolIndex].textContent);
+          if (headerName && headerName.length <= 20 && /[آ-یA-Za-z]/.test(headerName)) {
+            var headerId = '';
+            var headerLink = cells[symbolIndex].querySelector('a[href]') || row.querySelector('a[href]');
+            var headerMatch = headerLink && (headerLink.getAttribute('href') || '').match(/(?:instInfo\/|i=)(\d{8,})/i);
+            if (headerMatch) headerId = headerMatch[1];
+            return { name: headerName, id: headerId };
+          }
+        }
+      }
+    }
+    var links = Array.from(row.querySelectorAll('a[href]'));
+    var id = '';
+    links.some(function (a) {
+      var m = (a.getAttribute('href') || '').match(/(?:instInfo\/|i=)(\d{8,})/i);
+      if (m) { id = m[1]; return true; }
+      return false;
+    });
+    if (!id) {
+      var attrs = ['data-inscode','data-ins-code','inscode','instrumentid','data-id'];
+      attrs.some(function (key) {
+        var v = row.getAttribute(key);
+        if (v && /^\d{8,}$/.test(v)) { id = v; return true; }
+        return false;
+      });
+    }
+    var candidates = cells.map(function (cell) { return norm(cell.innerText || cell.textContent); })
+      .filter(function (t) { return t && t.length <= 20 && !/\s/.test(t) && /[آ-یA-Za-z]/.test(t); });
+    var name = candidates.sort(function (a,b) { return a.length-b.length; })[0] || '';
+    return name ? { name: name, id: id } : null;
+  }
+  function hasWatchlistHeader(table) {
+    var t = norm(table.innerText || table.textContent);
+    return /نماد/.test(t) && (/نام/.test(t) || /آخرین|قیمت|ارزش|حجم/.test(t));
   }
   function snapshot() {
-    var rows = Array.from(document.querySelectorAll('tr,[role="row"],#main > div[id]')).filter(visible), map = new Map();
-    rows.forEach(function(row) { var info=symbolInfo(row); if(info) map.set(norm(info.name),info); });
-    if(map.size) return {valid:true,rows:map};
-    var scope=document.querySelector("#main") || document.querySelector("#MarketWatch");
-    if(scope && /موردی\s+یافت\s+نشد|رکوردی\s+وجود\s+ندارد|هیچ\s+نمادی\s+یافت\s+نشد/.test(norm(scope.innerText))) return {valid:true,rows:map};
-    return {valid:false,rows:map};
+    var rows = Array.from(document.querySelectorAll('tr,[role="row"],#main > div[id]')).filter(visible);
+    var map = new Map(), tables = Array.from(document.querySelectorAll('table')).filter(visible);
+    rows.forEach(function (row) {
+      var info = symbolInfo(row);
+      var table = row.closest('table');
+      if (!info || (!info.id && table && !hasWatchlistHeader(table))) return;
+      var key = norm(info.name);
+      if (!map.has(key) || (info.id && !map.get(key).id)) map.set(key, info);
+    });
+    if (map.size) return { valid: true, rows: map };
+    var watchlistTable = tables.find(hasWatchlistHeader);
+    var known = Boolean(watchlistTable) ||
+      Array.from(document.querySelectorAll("[id*='MarketWatch'],[id*='Filter'],[class*='MarketWatch']")).some(visible);
+    if (known) {
+      var scopes = [watchlistTable].concat(Array.from(document.querySelectorAll("[id*='MarketWatch'],[id*='FilterResult'],[class*='MarketWatch'],[class*='FilterResult']")))
+        .filter(function (el, i, all) { return el && visible(el) && all.indexOf(el) === i; });
+      var empty = /موردی\s+یافت\s+نشد|رکوردی\s+وجود\s+ندارد|نتیجه(?:‌|\s)*ای\s+یافت\s+نشد|هیچ\s+نمادی\s+(?:وجود\s+ندارد|یافت\s+نشد)/i;
+      if (scopes.some(function (scope) { return empty.test(norm(scope.innerText || scope.textContent)); })) {
+        return { valid: true, rows: map, emptyConfirmed: true };
+      }
+    }
+    return { valid: false, rows: map };
   }
   function getFilterCard(f) {
     var host=ui.querySelector("#tsw-results"); if(!host) return null;
@@ -202,15 +271,37 @@
     renderResults(f,snap);status("فیلتر «"+f.name+"» · "+names.size+" نماد · دور "+st.scans);
   }
   async function cycle() {
-    if (stopped || busy) return; busy = true;
+    if (stopped || busy) return;
+    busy = true;
+    var cycleStarted = Date.now();
     try {
-      var f = filters[currentIndex % filters.length]; currentIndex++;
-      status('در حال اجرای فیلتر «' + f.name + '» ...');
-      await executeFilter(f);
-      await sleep(500);
-      compare(f, snapshot());
-    } catch (e) { status('خطا: ' + (e.message || e)); eventLine('خطا در اجرای فیلتر', '#ff9999'); }
-    finally { busy = false; }
+      // همان چرخه افزونه: همه فیلترها در یک دور، روی یک دیده‌بان مشترک.
+      for (var i = 0; i < filters.length; i++) {
+        if (stopped) break;
+        var f = filters[i];
+        status('در حال ثبت/انتخاب فیلتر «' + f.name + '» ...');
+        try {
+          var selected = await executeFilter(f);
+          if (!selected || !selected.ok) throw new Error('ثبت یا انتخاب فیلتر تأیید نشد.');
+          status('فیلتر «' + f.name + '» ثبت شد؛ در حال خواندن خروجی دیده‌بان ...');
+          await sleep(350);
+          var snap = snapshot();
+          if (!snap.valid) throw new Error('جدول خروجی هنوز آماده یا قابل‌خواندن نیست؛ این فیلتر خروجی معتبر نداد.');
+          compare(f, snap);
+        } catch (filterError) {
+          status('خطا در فیلتر «' + f.name + '»: ' + (filterError.message || filterError));
+          eventLine('خطا · ' + f.name + ' · ' + (filterError.message || filterError), '#ff9999');
+          // در خطای انتخاب/ثبت متوقف می‌شویم تا خروجی فیلتر قبلی به نام بعدی ثبت نشود.
+          break;
+        }
+      }
+    } finally {
+      busy = false;
+      if (!stopped) {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(cycle, Math.max(0, 10000 - (Date.now() - cycleStarted)));
+      }
+    }
   }
   function stop() {
     stopped = true; if (timer) clearInterval(timer);
@@ -219,7 +310,7 @@
   }
   filters.forEach(function(f){getFilterCard(f);});
   eventLine('فیلترهای فعال: ' + filters.length + ' · نام همه فیلترها در پنل نمایش داده شد.', '#9fe6c5');
-  cycle(); timer = setInterval(cycle, 12000);
+  cycle();
   }
   // Filter data is carried in the TSETMC URL fragment by the mobile dashboard.
   // Fragments are not sent to TSETMC servers; the bookmarklet reads them locally.
