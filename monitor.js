@@ -210,31 +210,45 @@
     return /نماد/.test(t) && (/نام/.test(t) || /آخرین|قیمت|ارزش|حجم/.test(t));
   }
   function snapshot() {
+    // Match the original extension's reader: collect both rows with InsCode
+    // and text-only ticker rows instead of depending on one row shape.
     var rows = Array.from(document.querySelectorAll("tr,[role='row'],#main > div[id]")).filter(visible);
-    var map = new Map(), tables = Array.from(document.querySelectorAll("table")).filter(visible);
+    var byCode = new Map(), byName = new Map();
+    var tables = Array.from(document.querySelectorAll("table")).filter(visible);
     rows.forEach(function (row) {
-      var id = instrumentCodeFromElement(row);
+      var info = symbolInfo(row);
       var table = row.closest("table");
-      if (!id && table && !hasWatchlistHeader(table)) return;
-      var name = symbolNameFromRow(row);
-      if (!name) return;
-      var key = norm(name);
-      var old = map.get(key);
-      if (!old || (id && !old.id)) map.set(key, { name: name, id: id });
+      if (!info || (!info.id && table && !hasWatchlistHeader(table))) return;
+      var key = norm(info.name);
+      if (info.id) {
+        byCode.set(info.id, { name: info.name, id: info.id });
+        byName.delete(key);
+      } else if (!Array.from(byCode.values()).some(function (item) { return norm(item.name) === key; })) {
+        byName.set(key, { name: info.name, id: "" });
+      }
     });
-    if (map.size) return { valid: true, rows: map };
+    var found = Array.from(byCode.values()).concat(Array.from(byName.values()));
+    if (found.length) {
+      var map = new Map();
+      found.forEach(function (info) {
+        var key = norm(info.name);
+        var old = map.get(key);
+        if (!old || (info.id && !old.id)) map.set(key, info);
+      });
+      return { valid: true, rows: map, reason: "خواندن " + found.length + " نماد؛ " + byCode.size + " شناسه مستقیم" };
+    }
     var watchlistTable = tables.find(hasWatchlistHeader);
     var known = Boolean(watchlistTable) ||
       Array.from(document.querySelectorAll("[id*='MarketWatch'],[id*='Filter'],[class*='MarketWatch']")).some(visible);
     if (known) {
       var scopes = [watchlistTable].concat(Array.from(document.querySelectorAll("[id*='MarketWatch'],[id*='FilterResult'],[class*='MarketWatch'],[class*='FilterResult']")))
         .filter(function (el, i, all) { return el && visible(el) && all.indexOf(el) === i; });
-      var empty = /موردی\s+یافت\s+نشد|رکوردی\s+وجود\s+ندارد|نتیجه(?:‌|\s)*ای\s+یافت\s+نشد|هیچ\s+نمادی\s+(?:وجود\s+ندارد|یافت\s+نشد)/i;
+      var empty = /موردی\\s+یافت\\s+نشد|رکوردی\\s+وجود\\s+ندارد|نتیجه(?:‌|\\s)*ای\\s+یافت\\s+نشد|هیچ\\s+نمادی\\s+(?:وجود\\s+ندارد|یافت\\s+نشد)/i;
       if (scopes.some(function (scope) { return empty.test(norm(scope.innerText || scope.textContent)); })) {
-        return { valid: true, rows: map, emptyConfirmed: true };
+        return { valid: true, rows: new Map(), emptyConfirmed: true, reason: "پیام بدون نتیجه در محدوده دیده‌بان دیده شد" };
       }
     }
-    return { valid: false, rows: map };
+    return { valid: false, rows: new Map(), reason: "ردیف معتبر دیده‌بان پیدا نشد یا جدول هنوز به‌روزرسانی نشده است" };
   }
   function getFilterCard(f) {
     var host=ui.querySelector("#tsw-results"); if(!host) return null;
@@ -293,15 +307,22 @@
           var selected = await executeFilter(f);
           if (!selected || !selected.ok) throw new Error('ثبت یا انتخاب فیلتر تأیید نشد.');
           status('فیلتر «' + f.name + '» ثبت شد؛ در حال خواندن خروجی دیده‌بان ...');
-          await sleep(350);
+          // TSETMC refreshes its shared watchlist asynchronously after a saved
+          // filter is selected. Give the page time to replace the previous rows.
+          await sleep(2200);
           var snap = snapshot();
-          if (!snap.valid) throw new Error('جدول خروجی هنوز آماده یا قابل‌خواندن نیست؛ این فیلتر خروجی معتبر نداد.');
+          var snapshotDeadline = Date.now() + 6500;
+          while (!snap.valid && Date.now() < snapshotDeadline && !stopped) {
+            await sleep(400);
+            snap = snapshot();
+          }
+          if (!snap.valid) throw new Error('خروجی این فیلتر پس از انتظار برای به‌روزرسانی جدول دریافت نشد.');
           compare(f, snap);
         } catch (filterError) {
           status('خطا در فیلتر «' + f.name + '»: ' + (filterError.message || filterError));
           eventLine('خطا · ' + f.name + ' · ' + (filterError.message || filterError), '#ff9999');
-          // در خطای انتخاب/ثبت متوقف می‌شویم تا خروجی فیلتر قبلی به نام بعدی ثبت نشود.
-          break;
+          // خطای یک فیلتر نباید اجرای فیلترهای بعدی را متوقف کند.
+          continue;
         }
       }
     } finally {
