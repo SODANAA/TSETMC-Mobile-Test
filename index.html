@@ -11,12 +11,8 @@
 <body><main class="app">
 <header class="top"><div><div class="brand">دیده‌بان هوشمند TSETMC</div><div class="sub">MOBILE DIRECT CONNECTION · TEST BUILD 2.2</div></div><span class="pill" id="pill">آماده</span></header>
 <section class="card"><div class="head"><b>وضعیت بازار تهران</b><span class="clock" id="clock">--:--:--</span></div><h3 id="marketTitle">در حال بررسی ساعت بازار</h3><div class="muted">ساعت مبنا: یکشنبه تا پنجشنبه، ۰۹:۰۰ تا ۱۲:۳۰</div></section>
-<section class="card"><div class="stats"><div class="stat"><b id="count">۰</b><small>نماد دریافتی</small></div><div class="stat"><b id="last">—</b><small>آخرین پاسخ</small></div><div class="stat"><b id="scans">۰</b><small>تعداد بررسی</small></div></div><p class="hint" id="status">برای آزمایش اتصال، حتی خارج از ساعت معاملات هم می‌توانی شروع را بزنی.</p><button class="primary" id="start">▶ شروع دریافت زنده</button><button class="secondary" id="stop" disabled>■ توقف</button></section>
-<section class="card"><div class="head"><b>نوع تنظیمات دیده‌بان</b><span class="tag">انتخاب پیش‌فرض</span></div>
-<label class="switch"><span>سهام</span><input id="stockType" type="checkbox" checked></label>
-<label class="switch"><span>فرابورس - پایه</span><input id="farabourseBase" type="checkbox" checked></label>
-<label class="switch"><span>صندوق سرمایه‌گذاری</span><input id="investmentFunds" type="checkbox"></label>
-<p class="hint">«سهام» شامل بازار بورس (flow=1) و «فرابورس - پایه» شامل فرابورس (flow=2) و بازار پایه (flow=4) است. این گروه‌ها مستقل از هم فیلتر می‌شوند. صندوق‌های سرمایه‌گذاری اختیاری‌اند.</p></section>
+
+
 <section class="card"><div class="head"><b>فهرست نمادهای واردشده از TSETMC</b><span class="tag" id="symbolBankCount">در حال بررسی</span></div><p class="hint">این فهرست از صفحه دیده‌بان TSETMC وارد شده و روی همین مرورگر ذخیره است.</p><input id="symbolSearch" type="search" placeholder="جست‌وجوی نام نماد..." autocomplete="off" style="width:100%;padding:12px;border-radius:10px;border:1px solid #345;background:#101923;color:#edf3f7;font:inherit"><button type="button" class="searchBtn" id="searchButton">جست‌وجو</button><p class="hint" id="searchFeedback" aria-live="polite">با نوشتن نام نماد، نتایج خودکار فیلتر می‌شوند.</p><div class="tablewrap" style="margin-top:10px;max-height:300px"><table><thead><tr><th>ردیف</th><th>نام نماد</th><th>شناسه</th></tr></thead><tbody id="symbolBankRows"><tr><td colspan="3" class="empty">فهرست هنوز بارگذاری نشده است.</td></tr></tbody></table></div><p class="hint" id="symbolBankHint">اگر فهرست خالی بود، صفحه ورود فهرست را دوباره از داخل دیده‌بان اجرا کن.</p></section>
 <section class="card">
 <div class="head"><b>فیلترهای پایش</b><span class="tag" id="filterCount">۰ از ۲۰</span></div>
@@ -27,55 +23,15 @@
 <div class="filter-list" id="filterList"><div class="empty">هنوز فیلتر وارد نشده است.</div></div>
 <button type="button" class="secondary" id="startMonitor">▶ شروع پایش در TSETMC</button>
 <p class="hint" id="monitorHelp">فیلترهای روشن مستقیم به صفحه TSETMC منتقل می‌شوند؛ دانلود و انتخاب فایل لازم نیست. پس از باز شدن صفحه، نشانک Safari را لمس کن.</p>
-<div style="background:#101923;border-radius:10px;padding:10px;margin-top:8px"><b style="font-size:12px">کد نشانک Safari (یک‌بار ذخیره شود)</b><textarea id="bookmarkletCode" readonly rows="3" dir="ltr" style="width:100%;margin-top:7px;background:#0b1118;color:#9fe6c5;border:1px solid #345;border-radius:8px;padding:8px;font-size:11px;word-break:break-all">javascript:(function(){var s=document.createElement('script');s.src='https://mortzatabatabaei57.github.io/TSETMC-Mobile-Test/monitor.js?v=25';document.head.appendChild(s)})()</textarea><button type="button" class="secondary" id="copyBookmarklet">کپی کد نشانک</button></div>
+<div style="background:#101923;border-radius:10px;padding:10px;margin-top:8px"><b style="font-size:12px">کد نشانک Safari (یک‌بار ذخیره شود)</b><textarea id="bookmarkletCode" readonly rows="3" dir="ltr" style="width:100%;margin-top:7px;background:#0b1118;color:#9fe6c5;border:1px solid #345;border-radius:8px;padding:8px;font-size:11px;word-break:break-all">javascript:(function(){var s=document.createElement('script');s.src='https://mortzatabatabaei57.github.io/TSETMC-Mobile-Test/monitor.js?v=26';document.head.appendChild(s)})()</textarea><button type="button" class="secondary" id="copyBookmarklet">کپی کد نشانک</button></div>
 </section>
-<section class="card"><div class="head"><b>تنظیمات هشدار</b><span class="tag">روی همین دستگاه</span></div><label class="switch"><span>هشدار صوتی</span><input id="sound" type="checkbox" checked></label><button class="secondary" id="test">تست صدا</button><p class="hint">برای فعال‌سازی صدا، یک بار دکمه تست صدا را لمس کن. هشدار ورود و خروج پس از انتقال و اتصال فیلترهای شخصی فعال می‌شود.</p></section>
-<section class="card"><div class="head"><b>اطلاعات زنده TSETMC</b><span class="tag" id="dataTag">منتظر دریافت</span></div><p class="hint">نمادهای هر گروهی که انتخاب کنی نمایش داده می‌شوند؛ روشن بودن هم‌زمان دو گزینه باعث محدود شدن یکی به دیگری نمی‌شود.</p><div class="tablewrap"><table><thead><tr><th>نماد</th><th>آخرین قیمت</th><th>قیمت پایانی</th><th>حجم</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">هنوز داده‌ای دریافت نشده است.</td></tr></tbody></table></div></section>
+
+
 <div class="foot">آزمایش دریافت حتی خارج از ساعت معاملات ممکن است؛ پایش فقط هنگام باز بودن و فعال بودن این صفحه انجام می‌شود.</div>
 </main>
 <script>
 (function(){
-  var running=false, timer=null, scans=0, busy=false, lastRaw=[], lastDuplicateCount=0;
   function el(id){return document.getElementById(id);}
-  function say(msg,kind){el('status').textContent=msg;el('status').className='status '+(kind||'');}
-  function setText(id,v){el(id).textContent=v;}
-  function rawRows(d){
-    var a=d && (d.marketwatch || d.marketWatch || (d.data && d.data.marketwatch));
-    return Array.isArray(a)?a:[];
-  }
-  function parse(d){
-    var stockOn=el('stockType').checked;
-    var baseOn=el('farabourseBase').checked;
-    var fundsOn=el('investmentFunds').checked;
-    var matched=rawRows(d).filter(function(x){
-      var flow=Number(x.flow!==undefined?x.flow:x.Flow);
-      var kind=Number(x.yval!==undefined?x.yval:(x.yVal!==undefined?x.yVal:x.YVal));
-      var stockMatch=stockOn && flow===1;
-      var baseMatch=baseOn && (flow===2 || flow===4);
-      var fundMatch=fundsOn && (flow===18 || kind===305 || kind===380);
-      return stockMatch || baseMatch || fundMatch;
-    }).map(function(x){
-      return {id:x.insCode||x.instrumentCode||x.instrumentID||x.InsCode||'',name:x.lva||x.lVal18AFC||x.symbol||x.instrumentName||x.name||'',last:x.pl||x.pDrCotVal||x.lastPrice,close:x.pc||x.pClosing||x.closePrice,volume:x.qt||x.qTotTran5J||x.volume};
-    }).filter(function(x){return String(x.name).trim().length>0;});
-    var seen=Object.create(null), unique=[];
-    matched.forEach(function(x){
-      var key=String(x.id||String(x.name).trim().toLocaleLowerCase());
-      if(!seen[key]){seen[key]=true;unique.push(x);}
-    });
-    lastDuplicateCount=matched.length-unique.length;
-    return unique;
-  }
-  function render(rows){
-    setText('count',rows.length.toLocaleString('fa-IR'));
-    var html='';
-    rows.slice(0,100).forEach(function(x){
-      var safeName=String(x.name).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});
-      var symbolCell=x.id?'<a href="https://www.tsetmc.com/instInfo/'+encodeURIComponent(String(x.id))+'" target="_blank" rel="noopener noreferrer" style="color:#79c9ff;text-decoration:underline;font-weight:bold">'+safeName+'</a>':safeName;
-      html+='<tr><td>'+symbolCell+'</td><td class="ltr">'+fmt(x.last)+'</td><td class="ltr">'+fmt(x.close)+'</td><td class="ltr">'+fmt(x.volume)+'</td></tr>';
-    });
-    el('rows').innerHTML=html||'<tr><td colspan="4" class="empty">با شرط فعلی نمادی پیدا نشد؛ کد نوع نماد باید بررسی شود.</td></tr>';
-  }
-  function fmt(v){if(v===null||v===undefined||v==='')return '—';var n=Number(v);return isFinite(n)?n.toLocaleString('en-US'):String(v);}
   var importedSymbols=[];
   function loadSymbolBank(){
     var count=el('symbolBankCount'),hint=el('symbolBankHint'),search=el('symbolSearch'),button=el('searchButton');
@@ -182,53 +138,8 @@
     });
     renderMobileFilters();
   }
-  function tehran(){try{var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tehran',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=x.value;});return o;}catch(e){return {hour:'--',minute:'--',second:'--'};}}
-  function clock(){var p=tehran();setText('clock',p.hour+':'+p.minute+':'+p.second);}
-  function stop(msg){
-    running=false;if(timer){clearInterval(timer);timer=null;}
-    setText('pill','متوقف');el('start').disabled=false;el('stop').disabled=true;
-    if(msg)say(msg);
-  }
-  function scan(){
-    if(!running||busy||document.visibilityState==='hidden')return;
-    busy=true;say('در حال ارتباط با TSETMC ...');
-    var controller=(typeof AbortController!=='undefined')?new AbortController():null;
-    var timeout=setTimeout(function(){if(controller)controller.abort();},12000);
-    fetch('https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&paperTypes%5B1%5D=2&paperTypes%5B2%5D=3&paperTypes%5B3%5D=4&paperTypes%5B4%5D=5&paperTypes%5B5%5D=6&paperTypes%5B6%5D=7&paperTypes%5B7%5D=8&paperTypes%5B8%5D=9&showTraded=false&withBestLimits=false&hEven=0&RefID=0',{method:'GET',mode:'cors',cache:'no-store',signal:controller?controller.signal:undefined})
-    .then(function(res){if(!res.ok)throw new Error('HTTP '+res.status);return res.json();})
-    .then(function(data){
-      var raw=rawRows(data);lastRaw=raw;var rows=parse(data);
-      if(!raw.length)throw new Error('ساختار پاسخ تغییر کرده؛ کلیدها: '+Object.keys(data||{}).join(', '));
-      render(rows);scans++;setText('scans',scans.toLocaleString('fa-IR'));
-      setText('last',new Date().toLocaleTimeString('fa-IR',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',second:'2-digit'}));
-      setText('dataTag','دریافت موفق');
-      say('دریافت کل '+raw.length.toLocaleString('fa-IR')+' نماد؛ '+rows.length.toLocaleString('fa-IR')+' نماد یکتا نمایش داده شد؛ تکراری حذف‌شده: '+lastDuplicateCount.toLocaleString('fa-IR')+'.','ok');
-    })
-    .catch(function(err){say('خطا در دریافت: '+(err&&err.name==='AbortError'?'مهلت اتصال تمام شد':err.message),'bad');setText('dataTag','خطا');})
-    .then(function(){clearTimeout(timeout);busy=false;});
-  }
-  function start(){
-    if(running)return;
-    running=true;setText('pill','در حال دریافت');el('start').disabled=true;el('stop').disabled=false;
-    say('شروع شد؛ در حال دریافت اولین پاسخ ...');scan();timer=setInterval(scan,10000);
-  }
-  function beep(){try{var C=window.AudioContext||window.webkitAudioContext,ctx=new C(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=700;g.gain.value=.08;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.2);setTimeout(function(){ctx.close();},500);}catch(e){say('صدای مرورگر در دسترس نیست: '+e.message,'bad');}}
-  el('start').addEventListener('click',start);
-  el('stop').addEventListener('click',function(){stop('دریافت متوقف شد.');});
-  el('test').addEventListener('click',beep);
-  function applySelection(){
-    render(parse({marketwatch:lastRaw}));
-    if(lastRaw.length) var selected=parse({marketwatch:lastRaw});
-    if(lastRaw.length) say('فیلتر اعمال شد؛ '+selected.length.toLocaleString('fa-IR')+' نماد یکتا؛ تکراری حذف‌شده: '+lastDuplicateCount.toLocaleString('fa-IR')+'.','ok');
-  }
-  el('stockType').addEventListener('change',applySelection);
-  el('farabourseBase').addEventListener('change',applySelection);
-  el('investmentFunds').addEventListener('change',applySelection);
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')stop('با خارج شدن از صفحه، دریافت متوقف شد.');});
-  window.addEventListener('pagehide',function(){stop('صفحه بسته شد.');});
   loadSymbolBank();
   loadMobileFilters();
   setupMobileMonitor();
-  clock();setInterval(clock,1000);
 })();
 </script></body></html>
