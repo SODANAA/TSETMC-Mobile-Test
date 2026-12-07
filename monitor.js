@@ -327,7 +327,7 @@
       if (byTitle) return byTitle;
     }
     var candidates = cells.map(function (cell) { return cleanSymbolCandidate(cell.innerText || cell.textContent); }).filter(Boolean);
-    var compact = candidates.filter(function (t) { return !/\\s/.test(t) && t.length <= 16; });
+    var compact = candidates.filter(function (t) { return !/\s/.test(t) && t.length <= 16; });
     return compact.length ? compact.sort(function (a, b) { return a.length - b.length; })[0] : null;
   }
     function symbolInfo(row) {
@@ -358,6 +358,21 @@
         byName.set(key, { name: info.name, id: "" });
       }
     });
+    // بعضی نسخه‌های دیده‌بان، ردیف‌های اصلی را در #main به شکل مورد انتظار
+    // نمایش نمی‌دهند؛ در این حالت فقط سلول نمادِ دارای لینک شناسه‌دار را می‌خوانیم.
+    if (!byCode.size && !byName.size) {
+      var symbolCells = Array.from(document.querySelectorAll("#main .t0c.t0c1")).filter(visible);
+      symbolCells.forEach(function (cell) {
+        var id = instrumentCodeFromElement(cell);
+        if (!id) return;
+        var name = symbolNameFromRow(cell);
+        if (!name) {
+          var link = cell.querySelector("a.inst,a,[onclick]");
+          if (link) name = cleanSymbolCandidate(link.innerText || link.textContent || link.getAttribute("title"));
+        }
+        if (name) byCode.set(id, { name: name, id: id });
+      });
+    }
     var found = Array.from(byCode.values()).concat(Array.from(byName.values()));
     if (found.length) {
       var map = new Map();
@@ -395,7 +410,11 @@
         }
       }
     }
-    return { valid: false, rows: new Map(), reason: "ردیف معتبر دیده‌بان پیدا نشد یا جدول هنوز به‌روزرسانی نشده است" };
+    var diagnostic = " [DOM=" + rows.length +
+      "، ردیف‌های #main=" + document.querySelectorAll("#main > div[id]").length +
+      "، سلول‌های نماد=" + document.querySelectorAll("#main .t0c.t0c1").length +
+      "، لینک‌های .inst=" + document.querySelectorAll("#main a.inst").length + "]";
+    return { valid: false, rows: new Map(), reason: "ردیف معتبر دیده‌بان پیدا نشد یا جدول هنوز به‌روزرسانی نشده است" + diagnostic };
   }
     function getFilterCard(f) {
     var host=ui.querySelector("#tsw-results"); if(!host) return null;
@@ -463,7 +482,7 @@
             await sleep(400);
             snap = snapshot();
           }
-          if (!snap.valid) throw new Error('خروجی این فیلتر پس از انتظار برای به‌روزرسانی جدول دریافت نشد.');
+          if (!snap.valid) throw new Error('خروجی این فیلتر دریافت نشد. ' + (snap.reason || 'علت نامشخص'));
           compare(f, snap);
         } catch (filterError) {
           status('خطا در فیلتر «' + f.name + '»: ' + (filterError.message || filterError));
