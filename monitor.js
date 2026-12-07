@@ -444,7 +444,7 @@
       var scopes = [watchlistTable].concat(docs.flatMap(function (doc) {
         return Array.from(doc.querySelectorAll("[id*='MarketWatch'],[id*='FilterResult'],[class*='MarketWatch'],[class*='FilterResult']"));
       })).filter(function (el, i, all) { return el && visible(el) && all.indexOf(el) === i; });
-      var empty = /موردی\\s+یافت\\s+نشد|رکوردی\\s+وجود\\s+ندارد|نتیجه(?:‌|\\s)*ای\\s+یافت\\s+نشد|هیچ\\s+نمادی\\s+(?:وجود\\s+ندارد|یافت\\s+نشد)/i;
+      var empty = /موردی\s+یافت\s+نشد|رکوردی\s+وجود\s+ندارد|نتیجه(?:‌|\s)*ای\s+یافت\s+نشد|هیچ\s+نمادی\s+(?:وجود\s+ندارد|یافت\s+نشد)/i;
       if (scopes.some(function (scope) { return empty.test(norm(scope.innerText || scope.textContent)); })) {
         return { valid: true, rows: new Map(), emptyConfirmed: true, reason: "پیام بدون نتیجه در محدوده دیده‌بان دیده شد" };
       }
