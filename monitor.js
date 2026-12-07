@@ -142,59 +142,85 @@
     await sleep(1500);
     return { ok: true, message: 'فیلتر ثبت و انتخاب شد.' };
   }
-  function symbolInfo(row) {
-    var cells = Array.from(row.querySelectorAll('td,[role="cell"],.t0c')).filter(visible);
-    var table = row.closest('table');
-    if (table) {
-      var headerRow = Array.from(table.querySelectorAll('tr')).find(function (tr) { return tr.querySelector('th'); });
-      if (headerRow) {
-        var headers = Array.from(headerRow.querySelectorAll('th')).map(function (th) { return norm(th.innerText || th.textContent); });
-        var symbolIndex = headers.findIndex(function (h) { return /^(نماد|کد نماد|symbol|ticker)$/i.test(h); });
-        if (symbolIndex >= 0 && cells[symbolIndex]) {
-          var headerName = norm(cells[symbolIndex].innerText || cells[symbolIndex].textContent);
-          if (headerName && headerName.length <= 20 && /[آ-یA-Za-z]/.test(headerName)) {
-            var headerId = '';
-            var headerLink = cells[symbolIndex].querySelector('a[href]') || row.querySelector('a[href]');
-            var headerMatch = headerLink && (headerLink.getAttribute('href') || '').match(/(?:instInfo\/|i=)(\d{8,})/i);
-            if (headerMatch) headerId = headerMatch[1];
-            return { name: headerName, id: headerId };
-          }
+  function instrumentCodeFromElement(el) {
+    var nodes = [el].concat(Array.from(el.querySelectorAll("*")));
+    var patterns = [
+      /\/instInfo\/(\d{8,25})(?:[/?#]|$)/i,
+      /(?:^|[?&#])i=(\d{8,25})(?:&|$)/i,
+      /(?:Instrument|ShowInstrument|ShowIns|SelectInstrument|Ins)(?:\s*\(\s*['"])(\d{8,25})/i,
+      /(?:insCode|InsCode|inscode|instrumentCode|InstrumentCode|instrumentId|InstrumentId|InstrumentID|insId|InsID)\s*[:=]\s*['"]?(\d{8,25})/i,
+      /(?:data-inscode|data-ins-code|data-instrument-id|data-id)\s*=\s*['"](\d{8,25})['"]/i
+    ];
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i], attrs = [];
+      if (node.href) attrs.push(node.href);
+      Array.from(node.attributes || []).forEach(function (a) { attrs.push(a.value || ""); });
+      for (var j = 0; j < attrs.length; j++) {
+        for (var k = 0; k < patterns.length; k++) {
+          var m = String(attrs[j]).match(patterns[k]);
+          if (m && /^\d{8,25}$/.test(m[1])) return m[1];
         }
       }
     }
-    var links = Array.from(row.querySelectorAll('a[href]'));
-    var id = '';
-    links.some(function (a) {
-      var m = (a.getAttribute('href') || '').match(/(?:instInfo\/|i=)(\d{8,})/i);
-      if (m) { id = m[1]; return true; }
-      return false;
-    });
-    if (!id) {
-      var attrs = ['data-inscode','data-ins-code','inscode','instrumentid','data-id'];
-      attrs.some(function (key) {
-        var v = row.getAttribute(key);
-        if (v && /^\d{8,}$/.test(v)) { id = v; return true; }
-        return false;
-      });
+    return "";
+  }
+  function cleanSymbolCandidate(value) {
+    var t = norm(value).replace(/[\u200c\u200f\u200e]/g, "");
+    if (!t || t.length > 35 || !/[آ-یA-Za-z]/.test(t)) return null;
+    if (/^(نماد|نام|نام شرکت|بازار|گروه صنعت|صنعت|وضعیت|مشاهده|جزئیات|خرید|فروش)$/i.test(t)) return null;
+    if (/^(بورس|فرابورس|پایه|بازار اول|بازار دوم)$/.test(t)) return null;
+    if (/^[\d٠-٩۰-۹,.٪%:+-]+$/.test(t)) return null;
+    return t;
+  }
+  function symbolNameFromRow(row) {
+    var codedNodes = Array.from(row.querySelectorAll("a,[onclick],[data-inscode],[data-ins-code]"));
+    for (var i = 0; i < codedNodes.length; i++) {
+      if (instrumentCodeFromElement(codedNodes[i])) {
+        var candidate = cleanSymbolCandidate(codedNodes[i].innerText || codedNodes[i].textContent || codedNodes[i].getAttribute("title"));
+        if (candidate) return candidate;
+      }
     }
-    var candidates = cells.map(function (cell) { return norm(cell.innerText || cell.textContent); })
-      .filter(function (t) { return t && t.length <= 20 && !/\s/.test(t) && /[آ-یA-Za-z]/.test(t); });
-    var name = candidates.sort(function (a,b) { return a.length-b.length; })[0] || '';
-    return name ? { name: name, id: id } : null;
+    var cells = Array.from(row.querySelectorAll("td,[role='cell'],.t0c")).filter(visible);
+    if (!cells.length) return null;
+    var table = row.closest("table");
+    if (table) {
+      var headerRow = Array.from(table.querySelectorAll("tr")).find(function (tr) { return tr.querySelector("th"); });
+      if (headerRow) {
+        var headers = Array.from(headerRow.querySelectorAll("th")).map(function (th) { return norm(th.innerText || th.textContent); });
+        var symbolIndex = headers.findIndex(function (h) { return /^(نماد|کد نماد|symbol|ticker)$/i.test(h); });
+        if (symbolIndex >= 0 && cells[symbolIndex]) {
+          var byHeader = cleanSymbolCandidate(cells[symbolIndex].innerText || cells[symbolIndex].textContent);
+          if (byHeader) return byHeader;
+        }
+      }
+    }
+    var titleCell = cells.find(function (cell) {
+      return /^(نماد|symbol|ticker)$/i.test(cell.getAttribute("data-title") || cell.getAttribute("aria-label") || "");
+    });
+    if (titleCell) {
+      var byTitle = cleanSymbolCandidate(titleCell.innerText || titleCell.textContent);
+      if (byTitle) return byTitle;
+    }
+    var candidates = cells.map(function (cell) { return cleanSymbolCandidate(cell.innerText || cell.textContent); }).filter(Boolean);
+    var compact = candidates.filter(function (t) { return !/\s/.test(t) && t.length <= 16; });
+    return compact.length ? compact.sort(function (a, b) { return a.length - b.length; })[0] : null;
   }
   function hasWatchlistHeader(table) {
     var t = norm(table.innerText || table.textContent);
     return /نماد/.test(t) && (/نام/.test(t) || /آخرین|قیمت|ارزش|حجم/.test(t));
   }
   function snapshot() {
-    var rows = Array.from(document.querySelectorAll('tr,[role="row"],#main > div[id]')).filter(visible);
-    var map = new Map(), tables = Array.from(document.querySelectorAll('table')).filter(visible);
+    var rows = Array.from(document.querySelectorAll("tr,[role='row'],#main > div[id]")).filter(visible);
+    var map = new Map(), tables = Array.from(document.querySelectorAll("table")).filter(visible);
     rows.forEach(function (row) {
-      var info = symbolInfo(row);
-      var table = row.closest('table');
-      if (!info || (!info.id && table && !hasWatchlistHeader(table))) return;
-      var key = norm(info.name);
-      if (!map.has(key) || (info.id && !map.get(key).id)) map.set(key, info);
+      var id = instrumentCodeFromElement(row);
+      var table = row.closest("table");
+      if (!id && table && !hasWatchlistHeader(table)) return;
+      var name = symbolNameFromRow(row);
+      if (!name) return;
+      var key = norm(name);
+      var old = map.get(key);
+      if (!old || (id && !old.id)) map.set(key, { name: name, id: id });
     });
     if (map.size) return { valid: true, rows: map };
     var watchlistTable = tables.find(hasWatchlistHeader);
