@@ -65,18 +65,18 @@
       el.getAttribute("aria-label") || el.getAttribute("title") || "");
   }
   function settingActionNode(el, root) {
-    var node = el;
-    for (var depth = 0; depth < 5 && node && node !== root.parentElement; depth++, node = node.parentElement) {
+    var node = el, fallback = el;
+    for (var depth = 0; depth < 7 && node && node !== root.parentElement; depth++, node = node.parentElement) {
       var tag = String(node.tagName || "").toLowerCase();
       var cls = typeof node.className === "string" ? node.className : (node.getAttribute && node.getAttribute("class")) || "";
       var role = node.getAttribute && node.getAttribute("role");
-      var cursor = "";
-      try { cursor = getComputedStyle(node).cursor || ""; } catch (e) {}
-      if (/^(a|button|input)$/.test(tag) || role === "button" || node.hasAttribute("onclick") ||
-          /(^|[\s_-])(awesome|button|btn|tab|option)([\s_-]|$)/i.test(cls) || cursor === "pointer") return node;
+      if (/^(button|a|input|label)$/.test(tag) || role === "button" ||
+          (node.hasAttribute && node.hasAttribute("onclick")) ||
+          /(^|[\\s_-])(awesome|button|btn|option|checkbox|radio)([\\s_-]|$)/i.test(cls)) return node;
+      if (node !== el && !fallback) fallback = node;
       if (node === root) break;
     }
-    return el;
+    return fallback || el;
   }
   function findSettingControl(root, label) {
     if (!root) return null;
@@ -99,12 +99,17 @@
     return null;
   }
   function selectedSettingState(el) {
-    var node = el;
-    for (var depth = 0; depth < 4 && node; depth++, node = node.parentElement) {
+    if (!el) return null;
+    var input = el.matches && el.matches("input") ? el :
+      (el.querySelector ? el.querySelector('input[type="checkbox"],input[type="radio"]') : null);
+    if (input) return !!input.checked;
+    var nodes = [el];
+    if (el.parentElement) nodes.push(el.parentElement);
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
       var cls = typeof node.className === "string" ? node.className : (node.getAttribute && node.getAttribute("class")) || "";
-      if (/(^|[\s_-])(active|selected|checked|on|ui-state-active)([\s_-]|$)/i.test(cls) ||
-          /active|selected/i.test(cls)) return true;
-      if (/(^|[\s_-])(inactive|unselected|disabled|off)([\s_-]|$)/i.test(cls)) return false;
+      if (/(^|[\\s_-])(active|selected|checked|on|ui-state-active)([\\s_-]|$)/i.test(cls)) return true;
+      if (/(^|[\\s_-])(inactive|unselected|disabled|off)([\\s_-]|$)/i.test(cls)) return false;
       if (node.getAttribute) {
         var pressed = node.getAttribute("aria-pressed");
         var checked = node.getAttribute("aria-checked");
@@ -112,30 +117,26 @@
         if (pressed === "true" || checked === "true" || selected === "true") return true;
         if (pressed === "false" || checked === "false" || selected === "false") return false;
       }
-      try {
-        var bg = getComputedStyle(node).backgroundColor || "";
-        var m = bg.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
-        if (m) {
-          var rr = Number(m[1]), gg = Number(m[2]), bb = Number(m[3]);
-          var alpha = m[4] === undefined ? 1 : Number(m[4]);
-          var max = Math.max(rr, gg, bb), min = Math.min(rr, gg, bb);
-          var saturation = max ? (max - min) / max : 0;
-          if (alpha > 0.15 && saturation > 0.22 && max < 248) return true;
-          if (alpha > 0.15 && max > 235 && (max - min) < 28) return false;
-        }
-      } catch (e) {}
     }
     return null;
   }
   async function setVisualSetting(root, label, wanted) {
     var control = findSettingControl(root, label);
     if (!control) return { found: false, ok: false, state: null };
+    var input = control.matches && control.matches("input") ? control :
+      (control.querySelector ? control.querySelector('input[type="checkbox"],input[type="radio"]') : null);
     var state = selectedSettingState(control);
     if (state === wanted) return { found: true, ok: true, state: state };
-    if (state === null) return { found: true, ok: false, state: null };
-    click(control);
-    await sleep(180);
-    var after = selectedSettingState(control);
+    if (input) {
+      input.checked = !!wanted;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    } else {
+      click(control);
+    }
+    await sleep(350);
+    var refreshed = findSettingControl(root, label) || control;
+    var after = selectedSettingState(refreshed);
     return { found: true, ok: after === wanted, state: after };
   }
   async function syncWatchlistSettings() {
