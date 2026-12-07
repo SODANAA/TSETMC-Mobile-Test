@@ -540,10 +540,12 @@
           var snapshotDeadline = Date.now() + 6500;
           var stableEmptyChecks = 0;
           while (!snap.valid && Date.now() < snapshotDeadline && !stopped) {
-            if (snap.emptyCandidate) stableEmptyChecks++;
+            // A saved filter has already been selected and given time to run.
+            // Some genuine zero-result filters remove the watchlist DOM entirely,
+            // so an empty page can have no #main or MarketWatch surface to inspect.
+            // Require eight consecutive empty snapshots before accepting zero.
+            if (snap.rows && snap.rows.size === 0) stableEmptyChecks++;
             else stableEmptyChecks = 0;
-            // Accept zero only after eight consecutive checks of a visible
-            // watchlist/result surface with no symbol rows (about 3.2 seconds).
             if (stableEmptyChecks >= 8) {
               snap = {
                 valid: true,
