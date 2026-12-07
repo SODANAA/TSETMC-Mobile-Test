@@ -109,16 +109,6 @@
     if (el.parentElement) nodes.push(el.parentElement);
     for (var i = 0; i < nodes.length; i++) {
       var node = nodes[i];
-      var cls = typeof node.className === "string" ? node.className :
-        (node.getAttribute && node.getAttribute("class")) || "";
-      var tokens = String(cls).toLowerCase().split(" ").filter(Boolean);
-      if (tokens.indexOf("blue") >= 0 && tokens.indexOf("awesome") >= 0) return true;
-      if (["active", "selected", "checked", "on", "ui-state-active"].some(function (token) {
-        return tokens.indexOf(token) >= 0;
-      })) return true;
-      if (["inactive", "unselected", "disabled", "off"].some(function (token) {
-        return tokens.indexOf(token) >= 0;
-      })) return false;
       if (node.getAttribute) {
         var pressed = node.getAttribute("aria-pressed");
         var checked = node.getAttribute("aria-checked");
@@ -126,8 +116,12 @@
         if (pressed === "true" || checked === "true" || selected === "true") return true;
         if (pressed === "false" || checked === "false" || selected === "false") return false;
       }
-      // On TSETMC legacy buttons, "awesome blue" is selected and
-      // "awesome" without "blue" is not selected.
+      var cls = typeof node.className === "string" ? node.className :
+        (node.getAttribute && node.getAttribute("class")) || "";
+      var tokens = String(cls).toLowerCase().split(/\\s+/).filter(Boolean);
+      if (tokens.indexOf("blue") >= 0 && tokens.indexOf("awesome") >= 0) return true;
+      if (["active", "selected", "checked", "on", "ui-state-active"].some(function (token) { return tokens.indexOf(token) >= 0; })) return true;
+      if (["inactive", "unselected", "disabled", "off", "tra"].some(function (token) { return tokens.indexOf(token) >= 0; })) return false;
       if (tokens.indexOf("awesome") >= 0) return false;
     }
     return null;
@@ -182,86 +176,50 @@
       return { ok: false, message: "پنجره تنظیمات دیده‌بان پیدا نشد؛ هیچ گزینه‌ای تغییر نکرد." };
     }
 
-    var extraOptions = [
-      { label: "حقیقی و حقوقی", name: "حقیقی و حقوقی" },
-      { label: "آمارهای کلیدی", name: "آمارهای کلیدی" },
-      { label: "تاریخچه قیمت ها", name: "تاریخچه قیمت‌ها" }
-    ];
-    var missingExtra = [], extraErrors = [];
-    for (var i = 0; i < extraOptions.length; i++) {
-      var option = extraOptions[i];
-      var result = await setVisualSetting(settingsPanel, option.label, true);
-      if (!result.found) missingExtra.push(option.name);
-      else if (!result.ok) extraErrors.push(option.name);
-    }
-
-    // The TSETMC settings dialog uses three mutually exclusive market buttons.
-    // Read the selected market here rather than guessing from unrelated page tabs.
-    var marketChoices = [
-      { label: "بورس و فرابورس", markets: ["bourse", "farabourse"] },
-      { label: "بازار بورس", markets: ["bourse"] },
-      { label: "بازار فرابورس", markets: ["farabourse"] }
-    ];
-    var activeMarkets = null, marketRead = [];
-    for (var j = 0; j < marketChoices.length; j++) {
-      var choice = marketChoices[j];
-      var control = findSettingControl(settingsPanel, choice.label);
-      if (!control) continue;
-      var selected = selectedSettingState(control);
-      marketRead.push({ label: choice.label, selected: selected });
-      if (selected === true) activeMarkets = new Set(choice.markets);
-    }
-
-    var typeOptions = [
-      { label: "سهام", wanted: function (markets) { return markets.has("bourse"); } },
-      { label: "فرابورس - بازار پایه", wanted: function (markets) { return markets.has("farabourse"); } },
-      { label: "تسهیلات مسکن", wanted: function () { return false; } },
-      { label: "حق تقدم", wanted: function () { return false; } },
-      { label: "اوراق مشارکت", wanted: function () { return false; } },
-      { label: "اختیار فروش", wanted: function () { return false; } },
-      { label: "آتی", wanted: function () { return false; } },
-      { label: "صندوق سرمایه گذاری", wanted: function () { return false; } },
-      { label: "بورس کالا", wanted: function () { return false; } }
-    ];
-    var missingTypes = [], typeErrors = [], typeCount = 0;
-    if (activeMarkets) {
-      for (var k = 0; k < typeOptions.length; k++) {
-        var type = typeOptions[k];
-        var wanted = type.wanted(activeMarkets);
-        // Only synchronize categories supported by the selected market.
-        // For all other listed categories the desired state is explicitly OFF.
-        var typeResult = await setVisualSetting(settingsPanel, type.label, wanted);
-        if (!typeResult.found) missingTypes.push(type.label);
-        else if (!typeResult.ok) typeErrors.push(type.label);
-        else typeCount++;
+    // Exact TSETMC settings variables confirmed from the live page.
+    // Only switch values that are currently OFF; never blindly click toggles.
+    var settings = window.mw && window.mw.Settings;
+    if (!settings) return { ok: false, message: "تنظیمات داخلی TSETMC در دسترس نیست؛ هیچ گزینه‌ای تغییر نکرد." };
+    var changed = [], missingSettings = [];
+    function ensureSetting(key, wanted, label) {
+      if (typeof settings[key] === "undefined") return false;
+      if (Number(settings[key]) !== wanted) {
+        settings[key] = wanted;
+        changed.push(label);
       }
+      return true;
+    }
+    var requiredSettings = [
+      ["LoadClientType", 1, "حقیقی و حقوقی"],
+      ["LoadInstStat", 1, "آمارهای کلیدی"],
+      ["LoadInstHistory", 1, "تاریخچه قیمت‌ها"],
+      ["ShowSaham", 1, "سهام"],
+      ["ShowPayeFarabourse", 1, "فرابورس - بازار پایه"],
+      ["ShowSandoogh", 1, "صندوق سرمایه‌گذاری"],
+      ["Market", 0, "بورس و فرابورس و انرژی"]
+    ];
+    for (var q = 0; q < requiredSettings.length; q++) {
+      var item = requiredSettings[q];
+      if (!ensureSetting(item[0], item[1], item[2])) missingSettings.push(item[2]);
+    }
+    if (changed.length && typeof mw.SaveParams === "function") mw.SaveParams();
+    if (changed.indexOf("حقیقی و حقوقی") >= 0 && typeof mw.LoadClientType === "function") mw.LoadClientType();
+    if (changed.indexOf("آمارهای کلیدی") >= 0 && typeof mw.LoadInstStat === "function") mw.LoadInstStat();
+    if (changed.indexOf("تاریخچه قیمت‌ها") >= 0 && typeof mw.LoadInstHistory === "function") mw.LoadInstHistory();
+    if (changed.some(function (name) {
+      return ["سهام", "فرابورس - بازار پایه", "صندوق سرمایه‌گذاری", "بورس و فرابورس و انرژی"].indexOf(name) >= 0;
+    })) {
+      if (typeof mw.RemoveAllData === "function") mw.RemoveAllData();
+      if (typeof mw.RenderData === "function") mw.RenderData();
+      if (typeof mw.SortData === "function") mw.SortData();
     }
 
-    var saveLabels = ["ذخیره تنظیم ها", "ذخیره و بازبینی تنظیم ها", "ذخیره تنظیمات"];
-    var saveButton = null;
-    for (var s = 0; s < saveLabels.length && !saveButton; s++) {
-      saveButton = findSettingControl(settingsPanel, saveLabels[s]);
-    }
-    if (saveButton) {
-      click(saveButton);
-      await sleep(700);
-    }
-
-    var message = "اطلاعات تکمیلی: ";
-    if (!missingExtra.length && !extraErrors.length) message += "هر سه گزینه روشن شد. ";
-    else {
-      if (missingExtra.length) message += "پیدا نشد: " + missingExtra.join("، ") + ". ";
-      if (extraErrors.length) message += "وضعیت قابل‌تأیید نبود: " + extraErrors.join("، ") + ". ";
-    }
-    if (!activeMarkets) message += "گزینه فعال در «بازار انتخابی برای نمایش» تشخیص داده نشد؛ نوع‌ها تغییر نکردند.";
-    else if (missingTypes.length || typeErrors.length) {
-      message += "بازار فعال خوانده شد، اما بعضی گزینه‌های نوع قابل‌تأیید نبودند: " +
-        missingTypes.concat(typeErrors).join("، ") + ".";
-    } else message += "نوع اوراق بر اساس بازار فعال تنظیم و ذخیره شد.";
-    return {
-      ok: !missingExtra.length && !extraErrors.length && !!activeMarkets && !missingTypes.length && !typeErrors.length,
-      message: message
-    };
+    var message = missingSettings.length
+      ? "بعضی تنظیمات داخلی پیدا نشد: " + missingSettings.join("، ") + "."
+      : "تنظیمات دیده‌بان بررسی شد؛ هر سه اطلاعات تکمیلی، سه نوع اوراق و بازار «بورس و فرابورس و انرژی» تنظیم شدند.";
+    if (changed.length) message += " موارد اصلاح‌شده: " + changed.join("، ") + ".";
+    else message += " همه موارد از قبل درست بودند؛ چیزی بی‌دلیل تغییر نکرد.";
+    return { ok: !missingSettings.length, message: message };
   }
   function findQueryButton() {
     return document.querySelector('#SettingsDesc a.MwQuery') ||
