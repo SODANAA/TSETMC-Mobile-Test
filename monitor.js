@@ -146,8 +146,6 @@
     return { found: true, ok: after === wanted, state: after };
   }
   async function syncWatchlistSettings() {
-    // TSETMC legacy controls are globally rendered role=checkbox DIVs.
-    // Do not require a guessed settings-panel structure or window.mw exposure.
     var required = [
       { aria: "بارگذاری اطلاعات حقیقی حقوقی", label: "حقیقی و حقوقی" },
       { aria: "بارگذاری آمارهای کلیدی", label: "آمارهای کلیدی" },
@@ -158,80 +156,88 @@
       { aria: "نمایش هر دو بازار بورس و فرابورس در دیده بان", label: "بورس و فرابورس و انرژی", market: true }
     ];
 
-    function getControl(item) {
-      return Array.from(document.querySelectorAll('[role="checkbox"][aria-label]'))
-        .find(function (el) {
-          return norm(el.getAttribute("aria-label")) === norm(item.aria) && visible(el);
-        }) || null;
-    }
-
-    var controls = [], missing = [];
-    for (var n = 0; n < required.length; n++) {
-      var found = getControl(required[n]);
-      if (!found) missing.push(required[n].label);
-      else controls.push({ item: required[n], el: found });
-    }
-
-    // If controls are not yet present, open the settings dialog once and retry.
-    if (missing.length) {
-      var trigger = document.querySelector("#SettingsDesc > div:nth-child(1) > a.TopIcon.MwIcon.MwPreview");
-      if (trigger && visible(trigger)) click(trigger);
-      else {
-        var settingsTrigger = Array.from(document.querySelectorAll('a,button,[title],[aria-label],[onclick]'))
-          .find(function (el) {
-            if (!visible(el)) return false;
-            var t = norm((el.innerText || el.textContent || "") + " " +
-              (el.getAttribute("title") || "") + " " + (el.getAttribute("aria-label") || ""));
-            return /^تنظیمات$|^settings$/.test(t) || /تنظیمات\s*دیده\s*بان/.test(t);
-          });
-        if (settingsTrigger) click(settingsTrigger);
+    // TSETMC may render the watchlist/settings UI inside a same-origin frame.
+    // Search the top document and every accessible frame, not only window.document.
+    function pageDocuments() {
+      var docs = [document], seen = [document];
+      for (var i = 0; i < docs.length; i++) {
+        var frames = [];
+        try { frames = Array.from(docs[i].querySelectorAll("iframe,frame")); } catch (e) {}
+        frames.forEach(function (frame) {
+          try {
+            var child = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+            if (child && seen.indexOf(child) < 0) { seen.push(child); docs.push(child); }
+          } catch (e) {}
+        });
       }
-      var deadline = Date.now() + 7000;
-      while (missing.length && Date.now() < deadline) {
-        await sleep(180);
-        controls = [];
-        missing = [];
-        for (var m = 0; m < required.length; m++) {
-          var retry = getControl(required[m]);
-          if (!retry) missing.push(required[m].label);
-          else controls.push({ item: required[m], el: retry });
+      return docs;
+    }
+    function getControl(item) {
+      var docs = pageDocuments();
+      for (var d = 0; d < docs.length; d++) {
+        var matches = Array.from(docs[d].querySelectorAll('[role="checkbox"][aria-label]'));
+        for (var j = 0; j < matches.length; j++) {
+          var el = matches[j];
+          if (norm(el.getAttribute("aria-label")) === norm(item.aria) && visible(el)) return el;
         }
       }
+      return null;
+    }
+    function openSettings() {
+      var docs = pageDocuments();
+      for (var d = 0; d < docs.length; d++) {
+        var doc = docs[d], trigger = doc.querySelector("#SettingsDesc > div:nth-child(1) > a.TopIcon.MwIcon.MwPreview");
+        if (trigger && visible(trigger)) { click(trigger); return true; }
+      }
+      for (var x = 0; x < docs.length; x++) {
+        var candidates = Array.from(docs[x].querySelectorAll('a,button,[title],[aria-label],[onclick]'));
+        var trigger = candidates.find(function (el) {
+          if (!visible(el)) return false;
+          var t = norm((el.innerText || el.textContent || "") + " " +
+            (el.getAttribute("title") || "") + " " + (el.getAttribute("aria-label") || ""));
+          return /^تنظیمات$|^settings$/.test(t) || /تنظیمات\s*دیده\s*بان/.test(t);
+        });
+        if (trigger) { click(trigger); return true; }
+      }
+      return false;
     }
 
+    var missing = [];
+    function refreshMissing() {
+      missing = required.filter(function (item) { return !getControl(item); });
+    }
+    refreshMissing();
     if (missing.length) {
-      return { ok: false, message: "این گزینه‌ها در پنجره تنظیمات پیدا نشدند: " + missing.join("، ") + ". پنجره تنظیمات دیده‌بان را باز کن و دوباره پایش را بزن." };
+      openSettings();
+      var deadline = Date.now() + 9000;
+      while (missing.length && Date.now() < deadline) {
+        await sleep(200);
+        refreshMissing();
+      }
+    }
+    if (missing.length) {
+      return { ok: false, message: "کنترل‌های تنظیمات در هیچ‌یک از پنجره‌های قابل‌دسترسی TSETMC پیدا نشدند: " + missing.map(function (x) { return x.label; }).join("، ") + "." };
     }
 
     var changed = [], errors = [];
-    for (var k = 0; k < controls.length; k++) {
-      var entry = controls[k], el = entry.el;
+    for (var k = 0; k < required.length; k++) {
+      var item = required[k], el = getControl(item);
+      if (!el) { errors.push(item.label); continue; }
       var state = el.getAttribute("aria-checked");
-      if (state === "true") {
-        if (entry.item.market) {
-          // The exact onclick supplied by the user sets mw.Settings.Market=0.
-          var handler = el.getAttribute("onclick") || "";
-          if (!/Market\s*=\s*0/.test(handler)) errors.push(entry.item.label);
-        }
-        continue;
-      }
-      if (state !== "false") {
-        errors.push(entry.item.label);
-        continue;
-      }
+      if (state === "true") continue;
+      if (state !== "false") { errors.push(item.label); continue; }
       click(el);
-      await sleep(250);
-      var refreshed = getControl(entry.item) || el;
-      if (refreshed.getAttribute("aria-checked") === "true") changed.push(entry.item.label);
-      else errors.push(entry.item.label);
+      await sleep(450);
+      var refreshed = getControl(item);
+      if (refreshed && refreshed.getAttribute("aria-checked") === "true") changed.push(item.label);
+      else errors.push(item.label);
     }
-
-    var message = errors.length
-      ? "وضعیت این گزینه‌ها تأیید نشد: " + errors.join("، ") + "."
-      : "هر هفت تنظیم دیده‌بان تأیید شد.";
-    if (changed.length) message += " فعال/اصلاح شد: " + changed.join("، ") + ".";
-    else if (!errors.length) message += " همه از قبل درست بودند و تغییری لازم نبود.";
-    return { ok: !errors.length, message: message };
+    return {
+      ok: !errors.length,
+      message: errors.length
+        ? "وضعیت این گزینه‌ها تأیید نشد: " + errors.join("، ") + "."
+        : "هر هفت تنظیم دیده‌بان تأیید شد." + (changed.length ? " فعال شد: " + changed.join("، ") + "." : " همه از قبل فعال بودند.")
+    };
   }
   function findQueryButton() {
     return document.querySelector('#SettingsDesc a.MwQuery') ||
