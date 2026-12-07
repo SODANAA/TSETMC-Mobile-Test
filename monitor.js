@@ -343,7 +343,7 @@
   function snapshot() {
     // Match the original extension's reader: collect both rows with InsCode
     // and text-only ticker rows instead of depending on one row shape.
-    var rows = Array.from(document.querySelectorAll("tr,[role='row'],#main > div[id]")).filter(visible);
+    var rows = Array.from(document.querySelectorAll("tr,[role='row'],#main > div[id],.t0c.t0c1")).filter(visible);
     var byCode = new Map(), byName = new Map();
     var tables = Array.from(document.querySelectorAll("table")).filter(visible);
     rows.forEach(function (row) {
@@ -369,10 +369,16 @@
       return { valid: true, rows: map, reason: "خواندن " + found.length + " نماد؛ " + byCode.size + " شناسه مستقیم" };
     }
     var watchlistTable = tables.find(hasWatchlistHeader);
-    var known = Boolean(watchlistTable) ||
+    // Legacy TSETMC watchlist may use DIV rows rather than a TABLE.
+    var mainWatchlist = Array.from(document.querySelectorAll("#main")).find(function (el) {
+      if (!visible(el)) return false;
+      var text = norm(el.innerText || el.textContent);
+      return /نماد/.test(text) && (/نام/.test(text) || /آخرین|قیمت|ارزش|حجم/.test(text));
+    });
+    var known = Boolean(watchlistTable || mainWatchlist) ||
       Array.from(document.querySelectorAll("[id*='MarketWatch'],[id*='Filter'],[class*='MarketWatch']")).some(visible);
     if (known) {
-      var scopes = [watchlistTable].concat(Array.from(document.querySelectorAll("[id*='MarketWatch'],[id*='FilterResult'],[class*='MarketWatch'],[class*='FilterResult']")))
+      var scopes = [watchlistTable, mainWatchlist].concat(Array.from(document.querySelectorAll("[id*='MarketWatch'],[id*='FilterResult'],[class*='MarketWatch'],[class*='FilterResult']")))
         .filter(function (el, i, all) { return el && visible(el) && all.indexOf(el) === i; });
       var empty = /موردی\\s+یافت\\s+نشد|رکوردی\\s+وجود\\s+ندارد|نتیجه(?:‌|\\s)*ای\\s+یافت\\s+نشد|هیچ\\s+نمادی\\s+(?:وجود\\s+ندارد|یافت\\s+نشد)/i;
       if (scopes.some(function (scope) { return empty.test(norm(scope.innerText || scope.textContent)); })) {
@@ -380,11 +386,12 @@
       }
       // An actual watchlist table with its header present and no data rows is
       // a legitimate zero-result filter, not a monitoring error.
-      if (watchlistTable) {
-        var bodyRows = Array.from(watchlistTable.querySelectorAll("tbody tr")).filter(visible);
-        var allRows = Array.from(watchlistTable.querySelectorAll("tr")).filter(visible);
-        var hasHeader = allRows.some(function (tr) { return tr.querySelector("th"); });
-        if (hasHeader && bodyRows.length === 0) {
+      if (watchlistTable || mainWatchlist) {
+        var bodyRows = watchlistTable ? Array.from(watchlistTable.querySelectorAll("tbody tr")).filter(visible) : [];
+        var allRows = watchlistTable ? Array.from(watchlistTable.querySelectorAll("tr")).filter(visible) : [];
+        var hasHeader = (watchlistTable && allRows.some(function (tr) { return tr.querySelector("th"); })) || Boolean(mainWatchlist);
+        var legacyRows = mainWatchlist ? Array.from(mainWatchlist.querySelectorAll(".t0c.t0c1")).filter(visible) : [];
+        if (hasHeader && bodyRows.length === 0 && legacyRows.length === 0) {
           return { valid: true, rows: new Map(), emptyConfirmed: true, reason: "جدول دیده‌بان آماده است اما این فیلتر خروجی ندارد" };
         }
       }
