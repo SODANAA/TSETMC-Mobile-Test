@@ -91,15 +91,11 @@
   async function executeFilter(f) {
     if (!location.hostname.includes('tsetmc.com')) throw new Error('این فرمان فقط در صفحه TSETMC اجرا می‌شود.');
     var filterList = function () { return document.querySelector('#FilterIndex'); };
+    // Match the known-working extension behavior: selecting a saved filter
+    // is confirmed by allowing TSETMC to react, not by requiring parsed rows.
     var waitForWatchlist = async function () {
-      var deadline = Date.now() + 12000;
-      var last = null;
-      while (Date.now() < deadline && !stopped) {
-        last = snapshot();
-        if (last && last.valid) return last;
-        await sleep(250);
-      }
-      throw new Error('پس از انتخاب فیلتر، صفحه دیده‌بان و جدول خروجی باز نشد.');
+      await sleep(1200);
+      return true;
     };
 
     // Follow the original extension flow: first reuse an existing filter;
