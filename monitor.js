@@ -60,6 +60,11 @@
       return !Array.from(el.children).some(function (c) { return norm(c.innerText || c.textContent) === name; });
     }) || candidates[candidates.length - 1] || null;
   }
+  function click(el) {
+    if (!el) throw new Error('عنصر موردنظر برای کلیک پیدا نشد.');
+    if (typeof el.click === 'function') el.click();
+    else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+  }
   function setValue(el, value) {
     if (!el) return false;
     el.focus();
