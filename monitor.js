@@ -200,25 +200,38 @@
     }
 
     var docs = pageDocuments();
-    var toolbarDoc = docs.find(function (doc) {
-      return !!doc.querySelector("#SettingsDesc > div:nth-child(1) > a.TopIcon.MwIcon.MwPreview");
-    }) || document;
-    var menu = getMenuItem();
+    var openedByApi = false, apiErrors = [];
 
-    // TSETMC's confirmed settings navigation: open the MwPreview toolbar menu,
-    // then click its #id1 settings entry.
-    if (!menu) {
-      var preview = toolbarDoc.querySelector("#SettingsDesc > div:nth-child(1) > a.TopIcon.MwIcon.MwPreview");
-      if (preview && isVisible(preview)) click(preview);
-      var menuDeadline = Date.now() + 5000;
-      while (!menu && Date.now() < menuDeadline) {
-        await sleep(150);
-        menu = getMenuItem();
+    // Use the exact TSETMC settings functions referenced by the supplied
+    // checkbox onclick handlers, instead of guessing a menu item such as #id1.
+    for (var d = 0; d < docs.length; d++) {
+      var view = docs[d].defaultView;
+      var mw = view && view.mw;
+      if (!mw || typeof mw.ShowSettings !== "function" ||
+          typeof mw.ShowAllSettings !== "function") continue;
+      try {
+        mw.ShowSettings();
+        if (typeof view.HideAllWindow === "function") view.HideAllWindow();
+        mw.ShowAllSettings();
+        openedByApi = true;
+        break;
+      } catch (e) {
+        apiErrors.push(e && e.message ? e.message : String(e));
       }
     }
-    if (menu) {
-      click(menu.el);
-      await sleep(500);
+
+    // Wait for the real controls to be inserted by TSETMC.
+    var controls = required.map(function (item) {
+      return { item: item, el: getControl(item) };
+    });
+    var found = controls.filter(function (x) { return !!x.el; }).length;
+    var deadline = Date.now() + 5000;
+    while (found < required.length && Date.now() < deadline) {
+      await sleep(180);
+      controls = required.map(function (item) {
+        return { item: item, el: getControl(item) };
+      });
+      found = controls.filter(function (x) { return !!x.el; }).length;
     }
 
     // Do not filter by visibility here: TSETMC keeps some ModalWindowInner
@@ -277,7 +290,8 @@
     if (errors.length) details.push("تأیید نشد: " + errors.join("، "));
     if (missing.length || errors.length) {
       details.push("تشخیص صفحه: " + totalCheckboxes + " کنترل چک‌باکس؛ پنجره‌ها: " +
-        (modalIds.length ? modalIds.join("، ") : "هیچ ModalWindowInner ساخته نشده"));
+        (modalIds.length ? modalIds.join("، ") : "هیچ ModalWindowInner ساخته نشده") +
+        "؛ فراخوانی تنظیمات: " + (openedByApi ? "موفق" : (apiErrors.length ? apiErrors.join("، ") : "تابع‌های TSETMC در این پنجره پیدا نشدند")));
     }
     return {
       ok: !missing.length && !errors.length,
