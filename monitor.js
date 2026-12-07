@@ -428,13 +428,18 @@
 
     var watchlistTable = tables.find(hasWatchlistHeader);
     var mainWatchlists = [];
+    var visibleMainSurfaces = [];
+    var visibleMarketSurfaces = [];
     docs.forEach(function (doc) {
-      var main = Array.from(doc.querySelectorAll("#main")).find(function (el) {
-        if (!visible(el)) return false;
+      Array.from(doc.querySelectorAll("#main")).filter(visible).forEach(function (el) {
+        visibleMainSurfaces.push(el);
         var text = norm(el.innerText || el.textContent);
-        return /نماد/.test(text) && (/نام/.test(text) || /آخرین|قیمت|ارزش|حجم/.test(text));
+        if (/نماد/.test(text) && (/نام/.test(text) || /آخرین|قیمت|ارزش|حجم/.test(text))) {
+          mainWatchlists.push(el);
+        }
       });
-      if (main) mainWatchlists.push(main);
+      Array.from(doc.querySelectorAll("[id*='MarketWatch'],[id*='FilterResult'],[class*='MarketWatch'],[class*='FilterResult']")).filter(visible)
+        .forEach(function (el) { visibleMarketSurfaces.push(el); });
     });
     var known = Boolean(watchlistTable || mainWatchlists.length) || docs.some(function (doc) {
       return Array.from(doc.querySelectorAll("[id*='MarketWatch'],[id*='Filter'],[class*='MarketWatch']")).some(visible);
@@ -462,8 +467,14 @@
     var diagnostic = " [سندها=" + docs.length + "، فریم‌ها=" + page.frames +
       "، فریم‌های قابل‌دسترسی=" + page.accessibleFrames + "، فریم‌های مسدود=" + page.blockedFrames +
       "، ردیف‌ها=" + totalRows + "، ردیف‌های #main=" + totalMainRows +
-      "، سلول‌های نماد=" + totalSymbolCells + "، لینک‌های .inst=" + totalInstLinks + "]";
-    return { valid: false, rows: new Map(), reason: "ردیف معتبر دیده‌بان پیدا نشد یا جدول هنوز به‌روزرسانی نشده است" + diagnostic };
+      "، سلول‌های نماد=" + totalSymbolCells + "، لینک‌های .inst=" + totalInstLinks +
+      "، محدوده‌های #main قابل‌مشاهده=" + visibleMainSurfaces.length +
+      "، محدوده‌های بازار/نتیجه=" + visibleMarketSurfaces.length + "]";
+    // Empty-result candidate only: cycle() must observe the same blank,
+    // visible watchlist area repeatedly before accepting it as a valid zero.
+    var emptyCandidate = visibleMainSurfaces.length > 0 || visibleMarketSurfaces.length > 0 || Boolean(watchlistTable);
+    return { valid: false, emptyCandidate: emptyCandidate, rows: new Map(),
+      reason: "ردیف معتبر دیده‌بان پیدا نشد یا جدول هنوز به‌روزرسانی نشده است" + diagnostic };
   }
     function getFilterCard(f) {
     var host=ui.querySelector("#tsw-results"); if(!host) return null;
@@ -527,7 +538,21 @@
           await sleep(2200);
           var snap = snapshot();
           var snapshotDeadline = Date.now() + 6500;
+          var stableEmptyChecks = 0;
           while (!snap.valid && Date.now() < snapshotDeadline && !stopped) {
+            if (snap.emptyCandidate) stableEmptyChecks++;
+            else stableEmptyChecks = 0;
+            // Accept zero only after eight consecutive checks of a visible
+            // watchlist/result surface with no symbol rows (about 3.2 seconds).
+            if (stableEmptyChecks >= 8) {
+              snap = {
+                valid: true,
+                rows: new Map(),
+                emptyConfirmed: true,
+                reason: 'محدوده دیده‌بان پس از ۸ بررسی پیاپی بدون نماد بود؛ خروجی صفر ثبت شد'
+              };
+              break;
+            }
             await sleep(400);
             snap = snapshot();
           }
