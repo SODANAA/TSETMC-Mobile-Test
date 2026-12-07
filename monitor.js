@@ -12,6 +12,11 @@
   if (!filters.length) { alert('در فایل هیچ فیلتر فعالی پیدا نشد.'); return; }
   window.__tswMobileMonitor = true;
   var stopped = false, busy = false, timer = null, state = new Map();
+  var alertAudio = null;
+  try {
+    var AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtor) { alertAudio = new AudioCtor(); if (alertAudio.state === 'suspended') alertAudio.resume().catch(function () {}); }
+  } catch (e) { alertAudio = null; }
   var norm = function (s) {
     return String(s || '').normalize('NFKC').replace(/[\u200c\u200d\u200e\u200f\ufeff]/g, '')
       .replace(/[\u064b-\u065f\u0670ـ]/g, '').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
@@ -42,9 +47,12 @@
   }
   function beep() {
     try {
-      var C = window.AudioContext || window.webkitAudioContext, c = new C(), o = c.createOscillator(), g = c.createGain();
-      o.frequency.value = 760; g.gain.value = .07; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .22);
-      setTimeout(function () { c.close(); }, 500);
+      if (!alertAudio) return;
+      if (alertAudio.state === 'suspended') alertAudio.resume().catch(function () {});
+      var o = alertAudio.createOscillator(), g = alertAudio.createGain();
+      o.frequency.value = 760; g.gain.value = .07;
+      o.connect(g); g.connect(alertAudio.destination);
+      o.start(); o.stop(alertAudio.currentTime + .22);
     } catch (e) {}
   }
   function findSettingsPanel() {
