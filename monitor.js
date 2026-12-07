@@ -11,7 +11,7 @@
   }).slice(0, 20);
   if (!filters.length) { alert('در فایل هیچ فیلتر فعالی پیدا نشد.'); return; }
   window.__tswMobileMonitor = true;
-  var stopped = false, busy = false, timer = null, state = new Map();
+  var stopped = false, busy = false, timer = null, state = new Map(), settingsAttempted = false;
   var norm = function (s) {
     return String(s || '').normalize('NFKC').replace(/[\u200c\u200d\u200e\u200f\ufeff]/g, '')
       .replace(/[\u064b-\u065f\u0670ـ]/g, '').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
@@ -47,6 +47,190 @@
       setTimeout(function () { c.close(); }, 500);
     } catch (e) {}
   }
+  function findSettingsPanel() {
+    var candidates = Array.from(document.querySelectorAll("div,section,fieldset,form,table,aside"))
+      .filter(function (el) {
+        if (!visible(el)) return false;
+        var t = norm(el.innerText || el.textContent);
+        return /اطلاعات\s*تکمیلی/.test(t) && /نوع/.test(t) && el.querySelector('input[type="checkbox"]');
+      });
+    candidates.sort(function (a, b) {
+      return norm(a.innerText || a.textContent).length - norm(b.innerText || b.textContent).length;
+    });
+    return candidates[0] || null;
+  }
+  function findSettingsSection(root, headingPattern) {
+    var nodes = [root].concat(Array.from(root.querySelectorAll("*")));
+    var headings = nodes.filter(function (el) {
+      if (!visible(el)) return false;
+      var t = norm(el.innerText || el.textContent);
+      return t && t.length <= 45 && headingPattern.test(t);
+    });
+    var best = null, bestLength = Infinity;
+    headings.forEach(function (heading) {
+      var parent = heading;
+      for (var depth = 0; depth < 7 && parent; depth++, parent = parent.parentElement) {
+        var checks = Array.from(parent.querySelectorAll('input[type="checkbox"]')).filter(visible);
+        if (checks.length) {
+          var textLength = norm(parent.innerText || parent.textContent).length;
+          if (textLength < bestLength && textLength < 1400) {
+            best = parent;
+            bestLength = textLength;
+          }
+          break;
+        }
+        if (parent === root) break;
+      }
+    });
+    return best;
+  }
+  function settingControlLabel(input, root) {
+    var label = input.closest("label");
+    if (label) return norm(label.innerText || label.textContent);
+    if (input.id) {
+      var labels = Array.from(root.querySelectorAll("label[for]"));
+      var match = labels.find(function (item) { return item.getAttribute("for") === input.id; });
+      if (match) return norm(match.innerText || match.textContent);
+    }
+    var parts = [input.getAttribute("aria-label"), input.getAttribute("title"), input.value];
+    var parent = input.parentElement;
+    for (var depth = 0; depth < 4 && parent; depth++, parent = parent.parentElement) {
+      var t = norm(parent.innerText || parent.textContent);
+      if (t && t.length <= 110) { parts.push(t); break; }
+    }
+    return norm(parts.filter(Boolean).join(" "));
+  }
+  function setSettingCheckbox(input, wanted) {
+    if (!input || input.disabled) return false;
+    if (input.checked === wanted) return true;
+    input.click();
+    if (input.checked !== wanted) {
+      input.checked = wanted;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    return input.checked === wanted;
+  }
+  function activeMarketTabs(settingsPanel) {
+    var tabs = Array.from(document.querySelectorAll('a,button,[role="tab"],[role="button"],li'))
+      .filter(function (el) {
+        return visible(el) && !(settingsPanel && settingsPanel.contains(el));
+      });
+    var active = new Set();
+    function hasActiveState(el) {
+      var node = el;
+      for (var depth = 0; depth < 4 && node; depth++, node = node.parentElement) {
+        var cls = typeof node.className === "string" ? node.className : (node.getAttribute && node.getAttribute("class")) || "";
+        if (/(^|[\s_-])(active|selected|current|on|ui-tabs-active|tab-active)([\s_-]|$)/i.test(cls) ||
+            /active|selected/i.test(cls) ||
+            (node.getAttribute && (node.getAttribute("aria-selected") === "true" ||
+              node.getAttribute("aria-pressed") === "true" || node.getAttribute("data-active") === "true"))) return true;
+      }
+      return false;
+    }
+    tabs.forEach(function (el) {
+      var label = norm(el.innerText || el.textContent).replace(/[۰-۹0-9]/g, "").trim();
+      if (!label || label.length > 42 || !hasActiveState(el)) return;
+      if (/^(بورس|سهام|بورس\s+اوراق\s+بهادار|بازار\s+بورس|بورس\s+و\s+فرابورس)$/.test(label) || /بورس\s+و\s+فرابورس/.test(label)) {
+        active.add("bourse");
+      }
+      if (/فرابورس/.test(label)) active.add("farabourse");
+      if (/پایه/.test(label)) active.add("payeh");
+    });
+    return active.size ? active : null;
+  }
+  function isKnownTypeOption(label) {
+    return /سهام|فرابورس|پایه|تسهیلات\s*مسکن|حق\s*تقدم|اوراق\s*مشارکت|اختیار\s*فروش|اختیار\s*معامله|آتی|صندوق|بورس\s*کالا/.test(label);
+  }
+  function desiredTypeState(label, activeMarkets) {
+    if (/فرابورس/.test(label) && /پایه/.test(label)) {
+      return activeMarkets.has("farabourse") || activeMarkets.has("payeh");
+    }
+    if (/سهام/.test(label) || /بورس/.test(label)) return activeMarkets.has("bourse");
+    if (/پایه/.test(label)) return activeMarkets.has("payeh");
+    if (/فرابورس/.test(label)) return activeMarkets.has("farabourse");
+    return false;
+  }
+  async function syncWatchlistSettings() {
+    var settingsPanel = findSettingsPanel();
+    if (!settingsPanel) {
+      var triggers = Array.from(document.querySelectorAll('a,button,[role="button"],[title],[aria-label]'))
+        .filter(function (el) {
+          if (!visible(el)) return false;
+          var t = norm((el.innerText || el.textContent || "") + " " +
+            (el.getAttribute("title") || "") + " " + (el.getAttribute("aria-label") || ""));
+          return /تنظیمات|settings/i.test(t);
+        });
+      triggers.sort(function (a, b) {
+        return norm((a.innerText || a.textContent || "") + (a.title || "")).length -
+          norm((b.innerText || b.textContent || "") + (b.title || "")).length;
+      });
+      if (triggers[0]) click(triggers[0]);
+      var deadline = Date.now() + 6000;
+      while (!settingsPanel && Date.now() < deadline) {
+        await sleep(180);
+        settingsPanel = findSettingsPanel();
+      }
+    }
+    if (!settingsPanel) {
+      return { ok: false, message: "تنظیمات دیده‌بان پیدا نشد؛ تنظیمات خودکار اعمال نشد." };
+    }
+
+    var extraSection = findSettingsSection(settingsPanel, /^اطلاعات\s*تکمیلی[:：]?$/);
+    var extraRoot = extraSection || settingsPanel;
+    var extraChecks = Array.from(extraRoot.querySelectorAll('input[type="checkbox"]')).filter(visible);
+    var extraOptions = [
+      { re: /حقیقی\s*و\s*حقوقی/, name: "حقیقی و حقوقی" },
+      { re: /آمارهای?\s*کلیدی/, name: "آمارهای کلیدی" },
+      { re: /تاریخچه\s*قیمت/, name: "تاریخچه قیمت‌ها" }
+    ];
+    var missingExtra = [], extraDone = 0;
+    extraOptions.forEach(function (option) {
+      var matches = extraChecks.filter(function (input) {
+        return option.re.test(settingControlLabel(input, extraRoot));
+      });
+      if (!matches.length && extraRoot !== settingsPanel) {
+        matches = Array.from(settingsPanel.querySelectorAll('input[type="checkbox"]')).filter(visible)
+          .filter(function (input) { return option.re.test(settingControlLabel(input, settingsPanel)); });
+      }
+      if (!matches.length) missingExtra.push(option.name);
+      else {
+        matches.forEach(function (input) { if (setSettingCheckbox(input, true)) extraDone++; });
+      }
+    });
+
+    var activeMarkets = activeMarketTabs(settingsPanel);
+    var typeSection = findSettingsSection(settingsPanel, /^نوع(?:\s*اوراق(?:\s*بهادار)?)?[:：]?$/);
+    var typeRoot = typeSection || settingsPanel;
+    var typeChecks = Array.from(typeRoot.querySelectorAll('input[type="checkbox"]')).filter(visible);
+    var typeDone = 0, typeRecognized = 0;
+    if (activeMarkets) {
+      typeChecks.forEach(function (input) {
+        var label = settingControlLabel(input, typeRoot);
+        if (!isKnownTypeOption(label)) return;
+        typeRecognized++;
+        if (setSettingCheckbox(input, desiredTypeState(label, activeMarkets))) typeDone++;
+      });
+    }
+
+    var saveButtons = Array.from(settingsPanel.querySelectorAll('button,a,input[type="button"],input[type="submit"]'))
+      .filter(visible);
+    var saveButton = saveButtons.find(function (el) {
+      var label = norm(el.innerText || el.textContent || el.value || el.title || el.getAttribute("aria-label"));
+      return /^(ذخیره(?:\s*و\s*بازبینی)?\s*تنظیمات?|ذخیره\s*و\s*بازبینی\s*تنظیم\s*ها|اعمال|ثبت|تأیید|تایید|بازبینی\s*تنظیم\s*ها)$/i.test(label);
+    });
+    if (saveButton) {
+      click(saveButton);
+      await sleep(700);
+    }
+
+    var message = "اطلاعات تکمیلی: " + (missingExtra.length ? "موارد پیدا‌نشده: " + missingExtra.join("، ") : "سه گزینه روشن شد") + ". ";
+    if (!activeMarkets) message += "تب فعال بازار تشخیص داده نشد؛ بخش نوع تغییر نکرد.";
+    else if (!typeRecognized) message += "گزینه‌های بخش نوع پیدا نشد.";
+    else message += "گزینه‌های نوع مطابق تب‌های فعال تنظیم شد.";
+    return { ok: !missingExtra.length && !!activeMarkets && typeRecognized > 0, message: message };
+  }
+
   function findQueryButton() {
     return document.querySelector('#SettingsDesc a.MwQuery') ||
       Array.from(document.querySelectorAll('a')).find(function (a) { return /فیلتر|query/i.test((a.title || '') + ' ' + a.textContent); });
@@ -316,6 +500,16 @@
     busy = true;
     var cycleStarted = Date.now();
     try {
+      // Apply the TSETMC watchlist settings once before processing filters.
+      if (!settingsAttempted) {
+        settingsAttempted = true;
+        try {
+          var settingsResult = await syncWatchlistSettings();
+          eventLine(settingsResult.message, settingsResult.ok ? '#9fe6c5' : '#ffd27d');
+        } catch (settingsError) {
+          eventLine('تنظیم خودکار دیده‌بان ناموفق بود: ' + (settingsError.message || settingsError), '#ffd27d');
+        }
+      }
       // همان چرخه افزونه: همه فیلترها در یک دور، روی یک دیده‌بان مشترک.
       for (var i = 0; i < filters.length; i++) {
         if (stopped) break;
