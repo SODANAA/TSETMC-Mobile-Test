@@ -118,7 +118,7 @@
       }
       var cls = typeof node.className === "string" ? node.className :
         (node.getAttribute && node.getAttribute("class")) || "";
-      var tokens = String(cls).toLowerCase().split(/\\s+/).filter(Boolean);
+      var tokens = String(cls).toLowerCase().split(/\s+/).filter(Boolean);
       if (tokens.indexOf("blue") >= 0 && tokens.indexOf("awesome") >= 0) return true;
       if (["active", "selected", "checked", "on", "ui-state-active"].some(function (token) { return tokens.indexOf(token) >= 0; })) return true;
       if (["inactive", "unselected", "disabled", "off", "tra"].some(function (token) { return tokens.indexOf(token) >= 0; })) return false;
