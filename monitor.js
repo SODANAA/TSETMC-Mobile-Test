@@ -107,7 +107,10 @@
     if (el.parentElement) nodes.push(el.parentElement);
     for (var i = 0; i < nodes.length; i++) {
       var node = nodes[i];
-      var cls = typeof node.className === "string" ? node.className : (node.getAttribute && node.getAttribute("class")) || "";
+      var cls = typeof node.className === "string" ? node.className :
+        (node.getAttribute && node.getAttribute("class")) || "";
+      var tokens = String(cls).toLowerCase().split(/\\s+/).filter(Boolean);
+      if (tokens.indexOf("blue") >= 0 && tokens.indexOf("awesome") >= 0) return true;
       if (/(^|[\\s_-])(active|selected|checked|on|ui-state-active)([\\s_-]|$)/i.test(cls)) return true;
       if (/(^|[\\s_-])(inactive|unselected|disabled|off)([\\s_-]|$)/i.test(cls)) return false;
       if (node.getAttribute) {
@@ -117,6 +120,9 @@
         if (pressed === "true" || checked === "true" || selected === "true") return true;
         if (pressed === "false" || checked === "false" || selected === "false") return false;
       }
+      // TSETMC's legacy option buttons use "awesome blue" when selected;
+      // the same button without the blue class is the unselected state.
+      if (tokens.indexOf("awesome") >= 0) return false;
     }
     return null;
   }
@@ -142,18 +148,24 @@
   async function syncWatchlistSettings() {
     var settingsPanel = findSettingsPanel();
     if (!settingsPanel) {
-      var triggers = Array.from(document.querySelectorAll('a,button,div,span,i,img,[title],[aria-label],[onclick]'))
-        .filter(function (el) {
-          if (!visible(el)) return false;
-          var t = norm((el.innerText || el.textContent || "") + " " +
-            (el.getAttribute("title") || "") + " " + (el.getAttribute("aria-label") || "") +
-            " " + (el.getAttribute("data-original-title") || ""));
-          return /^تنظیمات$|^settings$/i.test(t) || /تنظیمات\s*دیده\s*بان/.test(t);
+      // Exact toolbar selector used by TSETMC's legacy MarketWatch settings icon.
+      var exactTrigger = document.querySelector("#SettingsDesc > div:nth-child(1) > a.TopIcon.MwIcon.MwPreview");
+      if (exactTrigger && visible(exactTrigger)) {
+        click(exactTrigger);
+      } else {
+        var triggers = Array.from(document.querySelectorAll('a,button,div,span,i,img,[title],[aria-label],[onclick]'))
+          .filter(function (el) {
+            if (!visible(el)) return false;
+            var t = norm((el.innerText || el.textContent || "") + " " +
+              (el.getAttribute("title") || "") + " " + (el.getAttribute("aria-label") || "") +
+              " " + (el.getAttribute("data-original-title") || ""));
+            return /^تنظیمات$|^settings$/i.test(t) || /تنظیمات\s*دیده\s*بان/.test(t);
+          });
+        triggers.sort(function (a, b) {
+          return settingText(a).length - settingText(b).length;
         });
-      triggers.sort(function (a, b) {
-        return settingText(a).length - settingText(b).length;
-      });
-      if (triggers[0]) click(settingActionNode(triggers[0], document.documentElement));
+        if (triggers[0]) click(settingActionNode(triggers[0], document.documentElement));
+      }
       var deadline = Date.now() + 7000;
       while (!settingsPanel && Date.now() < deadline) {
         await sleep(180);
