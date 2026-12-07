@@ -321,6 +321,13 @@
     var compact = candidates.filter(function (t) { return !/\s/.test(t) && t.length <= 16; });
     return compact.length ? compact.sort(function (a, b) { return a.length - b.length; })[0] : null;
   }
+  function symbolInfo(row) {
+    if (!row || !row.querySelectorAll) return null;
+    var name = symbolNameFromRow(row);
+    if (!name) return null;
+    var id = instrumentCodeFromElement(row);
+    return { name: name, id: id || "" };
+  }
   function hasWatchlistHeader(table) {
     var t = norm(table.innerText || table.textContent);
     return /نماد/.test(t) && (/نام/.test(t) || /آخرین|قیمت|ارزش|حجم/.test(t));
