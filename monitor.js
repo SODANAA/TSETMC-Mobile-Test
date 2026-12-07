@@ -304,7 +304,7 @@
     }
   }
   function stop() {
-    stopped = true; if (timer) clearInterval(timer);
+    stopped = true; if (timer) clearTimeout(timer);
     var e = document.getElementById('tsw-mobile-panel');
     if (e) e.remove(); window.__tswMobileMonitor = false;
   }
