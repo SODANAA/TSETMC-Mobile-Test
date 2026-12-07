@@ -90,13 +90,24 @@
   }
   async function executeFilter(f) {
     if (!location.hostname.includes('tsetmc.com')) throw new Error('این فرمان فقط در صفحه TSETMC اجرا می‌شود.');
-    var filterList = function () { return document.querySelector('#FilterIndex'); };
-    var list = filterList();
-    if (!list) {
+
+    // ابتدا حتماً وارد صفحه فیلترنویسی شو؛ وجود FilterIndex در دیده‌بان
+    // به معنی باز بودن صفحه فیلترنویسی نیست.
+    var getEditorPair = function () {
+      var editor = visibleFilterEditor();
+      var nameInput = visibleFilterNameInput();
+      return editor && nameInput ? { editor: editor, nameInput: nameInput } : null;
+    };
+    var pair = getEditorPair();
+    if (!pair) {
       var queryButton = findQueryButton();
-      if (queryButton) click(queryButton);
-      list = await waitFor(filterList, 10000);
+      if (!queryButton) throw new Error('پیوند ورود به صفحه فیلترنویسی TSETMC پیدا نشد.');
+      click(queryButton);
+      pair = await waitFor(getEditorPair, 12000);
     }
+
+    var filterList = function () { return document.querySelector('#FilterIndex'); };
+    var list = await waitFor(filterList, 10000);
 
     // اگر فیلتر از قبل ثبت شده، فقط همان را انتخاب کن.
     var existing = findSaved(list, norm(f.name));
@@ -106,20 +117,7 @@
       return { ok: true, message: 'فیلتر ثبت‌شده انتخاب شد.' };
     }
 
-    // فرم فعلی فیلترنویسی را استفاده کن؛ هیچ شیت تازه‌ای ساخته نمی‌شود.
-    var getEditorPair = function () {
-      var editor = visibleFilterEditor();
-      var nameInput = visibleFilterNameInput();
-      return editor && nameInput ? { editor: editor, nameInput: nameInput } : null;
-    };
-    var pair = getEditorPair();
-    if (!pair) {
-      var queryButton = findQueryButton();
-      if (queryButton) click(queryButton);
-      pair = await waitFor(getEditorPair, 10000);
-    }
-
-    // مقدارهای فرم فعلی جایگزین می‌شوند؛ خالی بودن فرم شرط نیست.
+    // فرم فعلی صفحه فیلترنویسی استفاده می‌شود؛ شیت تازه ساخته نمی‌شود.
     setValue(pair.nameInput, f.name);
     setValue(pair.editor, f.code);
     if (String(pair.editor.value || '').trim() !== String(f.code).trim() ||
