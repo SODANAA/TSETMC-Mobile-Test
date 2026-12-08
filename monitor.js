@@ -229,7 +229,33 @@
     // Match the known-working extension behavior: selecting a saved filter
     // is confirmed by allowing TSETMC to react, not by requiring parsed rows.
     var waitForWatchlist = async function () {
-      await sleep(1200);
+      // A filter can be selected while the editor is still layered over the watchlist.
+      // Wait for the editor to close; do not treat a fixed delay as proof of readiness.
+      var deadline = Date.now() + 6500;
+      while (visibleFilterEditor() && Date.now() < deadline) await sleep(180);
+
+      if (visibleFilterEditor()) {
+        var editorArea = Array.from(document.querySelectorAll('#FilterContent')).find(visible);
+        var closeLabels = /^(بستن|انصراف|close|cancel|×|✕)$/i;
+        var closeButton = editorArea && Array.from(editorArea.querySelectorAll('a,button,div,span,input')).find(function (el) {
+          var label = norm(el.innerText || el.textContent || el.value ||
+            el.getAttribute('title') || el.getAttribute('aria-label'));
+          return visible(el) && closeLabels.test(label);
+        });
+        if (closeButton) click(closeButton);
+        else {
+          document.dispatchEvent(new KeyboardEvent('keydown', {
+            key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true
+          }));
+        }
+        var closeDeadline = Date.now() + 2500;
+        while (visibleFilterEditor() && Date.now() < closeDeadline) await sleep(150);
+      }
+
+      if (visibleFilterEditor()) {
+        throw new Error('پنجره فیلرنویسی بسته نشد؛ برای جلوگیری از نمایش خروجی پشت پنجره، پایش متوقف شد.');
+      }
+      await sleep(900);
       return true;
     };
 
