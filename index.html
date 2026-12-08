@@ -7,7 +7,7 @@
 <title>دیده‌بان هوشمند TSETMC</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1118;color:#edf3f7;font-family:Tahoma,Arial,sans-serif;line-height:1.8}.app{max-width:760px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 18px}.brand{font-weight:700;font-size:19px}.sub,.muted,small,.hint{color:#9aabba}.sub{font-size:11px;direction:ltr}.pill,.tag{border:1px solid #345044;border-radius:20px;padding:4px 10px;color:#8fe0b8;font-size:12px}.card{background:#151f2a;border:1px solid #293847;border-radius:16px;padding:16px;margin:12px 0}.head{display:flex;justify-content:space-between;align-items:center;gap:8px}.clock{font-variant-numeric:tabular-nums;direction:ltr}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#101923;border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:21px}button{border:0;border-radius:11px;padding:13px 15px;font:inherit;font-weight:bold;width:100%;margin-top:8px}button.primary{background:#20bd83;color:#06251b}button.secondary{background:#2b3947;color:#e8eef3}button:disabled{opacity:.45}.switch{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #293847}input{accent-color:#20bd83;width:20px;height:20px}.hint{font-size:12px}.status{font-weight:bold}.foot{text-align:center;color:#758696;font-size:11px;padding:15px}
-.filter-list{display:grid;gap:7px;margin-top:10px}.filter-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;background:#101923;border:1px solid #293847;border-radius:10px;text-align:right}.filter-row .slot{display:grid;gap:1px;min-width:0}.filter-row .name{font-weight:bold;overflow-wrap:anywhere}.filter-row small{color:#9aabba;font-size:11px}.filter-row input{width:20px;height:20px;flex-shrink:0;margin:0}.filter-row.empty{opacity:.62}.filter-row.empty .name{font-weight:normal}.filter-row.empty .empty-mark{color:#758696}.filter-feedback{min-height:1.7em;margin:8px 0 0}.importFilterBtn{width:100%;margin-top:8px;padding:10px;border:1px solid #345;background:#2b3947;color:#e8eef3;border-radius:10px;font:inherit;font-weight:bold}</style></head>
+.filter-list{display:grid;gap:7px;margin-top:10px}.filter-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;background:#101923;border:1px solid #293847;border-radius:10px;text-align:right}.filter-row .slot{display:grid;gap:1px;min-width:0}.filter-row .name{font-weight:bold;overflow-wrap:anywhere}.filter-row small{color:#9aabba;font-size:11px}.filter-row input{width:20px;height:20px;flex-shrink:0;margin:0}.filter-feedback{min-height:1.7em;margin:8px 0 0}.importFilterBtn{width:100%;margin-top:8px;padding:10px;border:1px solid #345;background:#2b3947;color:#e8eef3;border-radius:10px;font:inherit;font-weight:bold}</style></head>
 <body><main class="app">
 <header class="top"><div><div class="brand">دیده‌بان هوشمند TSETMC</div><div class="sub">MOBILE DIRECT CONNECTION · TEST BUILD 2.2</div></div><span class="pill" id="pill">آماده</span></header>
 
@@ -37,17 +37,14 @@
     var host=el('filterList');
     el('filterCount').textContent=savedFilters.length.toLocaleString('fa-IR')+' از ۲۰';
     var html='';
-    for(var i=0;i<20;i++){
-      var f=savedFilters[i];
-      if(f){
-        var name=String(f.name||'').replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});
-        var enabled=f.enabled!==false;
-        html+='<label class="filter-row"><span class="slot"><span class="name">'+(i+1).toLocaleString('fa-IR')+'. '+name+'</span><small>'+(enabled?'فعال':'غیرفعال')+'</small></span><input type="checkbox" data-filter-index="'+i+'" '+(enabled?'checked':'')+' aria-label="فعال یا غیرفعال کردن فیلتر"></label>';
-      }else{
-        html+='<div class="filter-row empty"><span class="slot"><span class="name">جایگاه '+(i+1).toLocaleString('fa-IR')+' ـ خالی</span><small>برای فیلتر بعدی رزرو شده</small></span><span class="empty-mark">—</span></div>';
-      }
-    }
+    savedFilters.forEach(function(f,i){
+      if(!f||typeof f.name!=='string'||!f.name.trim()||typeof f.code!=='string'||!f.code.trim())return;
+      var name=String(f.name).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});
+      var enabled=f.enabled!==false;
+      html+='<label class="filter-row"><span class="slot"><span class="name">'+(i+1).toLocaleString('fa-IR')+'. '+name+'</span><small>'+(enabled?'فعال':'غیرفعال')+'</small></span><input type="checkbox" data-filter-index="'+i+'" '+(enabled?'checked':'')+' aria-label="فعال یا غیرفعال کردن فیلتر"></label>';
+    });
     host.innerHTML=html;
+    host.hidden=!html;
     host.querySelectorAll('input[data-filter-index]').forEach(function(input){
       input.addEventListener('change',function(){
         var index=Number(this.getAttribute('data-filter-index'));
