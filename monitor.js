@@ -226,11 +226,29 @@
   async function executeFilter(f) {
     if (!location.hostname.includes('tsetmc.com')) throw new Error('این فرمان فقط در صفحه TSETMC اجرا می‌شود.');
     var filterList = function () { return document.querySelector('#FilterIndex'); };
-    // Match the known-working extension behavior: selecting a saved filter
-    // is confirmed by allowing TSETMC to react, not by requiring parsed rows.
+    // Wait for the editor to close and for a real, readable watchlist state.
+    // A timeout is an error; an unreadable page must never be treated as zero.
     var waitForWatchlist = async function () {
-      await sleep(1200);
-      return true;
+      var deadline = Date.now() + 15000;
+      var previous = null;
+      var stable = 0;
+      await sleep(700);
+      while (Date.now() < deadline && !stopped) {
+        var editorOpen = Boolean(visibleFilterEditor());
+        var snap = snapshot();
+        if (!editorOpen && snap.valid) {
+          var signature = Array.from(snap.rows.keys()).sort().join('|') +
+            '|' + Boolean(snap.emptyConfirmed);
+          if (signature === previous) stable++;
+          else { previous = signature; stable = 1; }
+          if (stable >= 2) return true;
+        } else {
+          previous = null;
+          stable = 0;
+        }
+        await sleep(650);
+      }
+      throw new Error('صفحه دیده‌بان پس از انتخاب فیلتر آماده نشد؛ خروجی صفر ثبت نشد.');
     };
 
     // Follow the original extension flow: first reuse an existing filter;
@@ -537,25 +555,12 @@
           // filter is selected. Give the page time to replace the previous rows.
           await sleep(2200);
           var snap = snapshot();
-          var snapshotDeadline = Date.now() + 6500;
-          var stableEmptyChecks = 0;
+          var snapshotDeadline = Date.now() + 10000;
           while (!snap.valid && Date.now() < snapshotDeadline && !stopped) {
-            // A saved filter has already been selected and given time to run.
-            // Some genuine zero-result filters remove the watchlist DOM entirely,
-            // so an empty page can have no #main or MarketWatch surface to inspect.
-            // Require eight consecutive empty snapshots before accepting zero.
-            if (snap.rows && snap.rows.size === 0) stableEmptyChecks++;
-            else stableEmptyChecks = 0;
-            if (stableEmptyChecks >= 8) {
-              snap = {
-                valid: true,
-                rows: new Map(),
-                emptyConfirmed: true,
-                reason: 'محدوده دیده‌بان پس از ۸ بررسی پیاپی بدون نماد بود؛ خروجی صفر ثبت شد'
-              };
-              break;
-            }
-            await sleep(400);
+            // Never infer zero from repeated unreadable/empty DOM snapshots.
+            // Zero is accepted only when snapshot() sees a real empty-result
+            // message or a structurally ready, empty watchlist table.
+            await sleep(500);
             snap = snapshot();
           }
           if (!snap.valid) throw new Error('خروجی این فیلتر دریافت نشد. ' + (snap.reason || 'علت نامشخص'));
