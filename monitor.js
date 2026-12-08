@@ -59,8 +59,8 @@
   function panel() {
     var old = document.getElementById('tsw-mobile-panel'); if (old) old.remove();
     var root = document.createElement('div'); root.id = 'tsw-mobile-panel';
-    root.style.cssText = 'position:fixed;z-index:2147483647;left:8px;right:8px;bottom:8px;max-height:63vh;overflow:auto;background:#101923;color:#edf3f7;border:2px solid #20bd83;border-radius:13px;padding:10px;font:13px Tahoma,Arial;box-shadow:0 3px 22px #000b;direction:rtl';
-    root.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>پایشگر موبایل TSETMC</b><button id="tsw-stop" style="background:#a33;color:white;border:0;border-radius:7px;padding:7px 12px">توقف</button></div><div id="tsw-status" style="padding:6px 0;color:#9fe6c5">آماده‌سازی...</div><div id="tsw-results" style="display:grid;gap:8px;margin-top:8px"></div><div id="tsw-events"></div>';
+    root.style.cssText = 'position:fixed;z-index:2147483647;left:6px;right:6px;bottom:6px;max-height:72vh;overflow:auto;background:#101923;color:#edf3f7;border:2px solid #20bd83;border-radius:15px;padding:14px;font:16px Tahoma,Arial;box-shadow:0 3px 22px #000b;direction:rtl';
+    root.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">پایشگر موبایل TSETMC</b><button id="tsw-stop" style="background:#a33;color:white;border:0;border-radius:7px;padding:7px 12px">توقف</button></div><div id="tsw-status" style="padding:6px 0;color:#9fe6c5">آماده‌سازی...</div><div id="tsw-results" style="display:grid;gap:8px;margin-top:8px"></div><div id="tsw-events"></div>';
     document.documentElement.appendChild(root);
     root.querySelector('#tsw-stop').onclick = stop;
     return root;
@@ -483,18 +483,18 @@
     if(!card){
       card=document.createElement("section");
       card.setAttribute("data-filter-key",key);
-      card.style.cssText="background:#172431;border:1px solid #345044;border-radius:10px;padding:9px";
+      card.style.cssText="background:#172431;border:1px solid #345044;border-radius:12px;padding:13px";
       var heading=document.createElement("div");
       heading.className="tsw-filter-heading";
       heading.textContent=f.name;
-      heading.style.cssText="font-weight:bold;color:#9fe6c5;font-size:14px;margin-bottom:7px";
+      heading.style.cssText="font-weight:bold;color:#9fe6c5;font-size:17px;margin-bottom:9px";
       var detail=document.createElement("div");
       detail.className="tsw-filter-detail";
       detail.textContent="در انتظار اجرای فیلتر...";
-      detail.style.cssText="color:#aab8c5;font-size:12px;margin-bottom:6px";
+      detail.style.cssText="color:#aab8c5;font-size:15px;margin-bottom:8px";
       var chips=document.createElement("div");
       chips.className="tsw-filter-chips";
-      chips.style.cssText="display:flex;flex-wrap:wrap;gap:6px";
+      chips.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
       card.append(heading,detail,chips);
       host.appendChild(card);
     }
@@ -508,7 +508,7 @@
     heading.textContent=f.name;
     detail.textContent=snap.rows.size+" نماد در خروجی";
     chips.replaceChildren();
-    snap.rows.forEach(function(info){var a=document.createElement(info.id?"a":"span");a.textContent=info.name;a.style.cssText="display:inline-block;padding:5px 9px;border:1px solid #456;border-radius:7px;background:#0d1721;color:#8fd3ff;text-decoration:none;font-weight:bold";if(info.id){a.href="https://www.tsetmc.com/instInfo/"+encodeURIComponent(info.id);a.target="_blank";a.rel="noopener noreferrer";}chips.appendChild(a);});
+    snap.rows.forEach(function(info){var a=document.createElement(info.id?"a":"span");a.textContent=info.name;a.style.cssText="display:inline-block;padding:8px 12px;border:1px solid #456;border-radius:9px;background:#0d1721;color:#8fd3ff;text-decoration:none;font-weight:bold;font-size:15px;line-height:1.7";if(info.id){a.href="https://www.tsetmc.com/instInfo/"+encodeURIComponent(info.id);a.target="_blank";a.rel="noopener noreferrer";}chips.appendChild(a);});
   }
   function compare(f,snap){
     if(!snap.valid)return;
