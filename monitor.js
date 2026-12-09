@@ -487,7 +487,7 @@
       var heading=document.createElement("div");
       heading.className="tsw-filter-heading";
       heading.textContent=f.name;
-      heading.style.cssText="font-weight:bold;color:#9fe6c5;font-size:30px;margin-bottom:9px";
+      heading.style.cssText="font-weight:bold;color:#9fe6c5;font-size:32px;margin-bottom:9px";
       var detail=document.createElement("div");
       detail.className="tsw-filter-detail";
       detail.textContent="در انتظار اجرای فیلتر...";
