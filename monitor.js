@@ -59,8 +59,8 @@
   function panel() {
     var old = document.getElementById('tsw-mobile-panel'); if (old) old.remove();
     var root = document.createElement('div'); root.id = 'tsw-mobile-panel';
-    root.style.cssText = 'position:fixed;z-index:2147483647;left:6px;right:6px;bottom:6px;max-height:83vh;overflow:auto;background:#101923;color:#edf3f7;border:2px solid #20bd83;border-radius:17px;padding:16px;font:16px Tahoma,Arial;box-shadow:0 3px 22px #000b;direction:rtl';
-    root.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">پایشگر موبایل TSETMC</b><button id="tsw-stop" style="background:#a33;color:white;border:0;border-radius:7px;padding:7px 12px">توقف</button></div><div id="tsw-status" style="padding:6px 0;color:#9fe6c5">آماده‌سازی...</div><div id="tsw-results" style="display:grid;gap:8px;margin-top:8px"></div><div id="tsw-events"></div>';
+    root.style.cssText = 'position:fixed;z-index:2147483647;left:6px;right:6px;bottom:6px;max-height:83vh;overflow:auto;background:#202327;color:#f0eee9;border:2px solid #D9A441;border-radius:17px;padding:16px;font:16px Tahoma,Arial;box-shadow:0 3px 22px #000b;direction:rtl';
+    root.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px;color:#D9A441">پایشگر موبایل TSETMC</b><button id="tsw-stop" style="background:#a33;color:white;border:0;border-radius:7px;padding:7px 12px">توقف</button></div><div id="tsw-status" style="padding:6px 0;color:#D9A441">آماده‌سازی...</div><div id="tsw-results" style="display:grid;gap:8px;margin-top:8px"></div><div id="tsw-events"></div>';
     document.documentElement.appendChild(root);
     root.querySelector('#tsw-stop').onclick = stop;
     return root;
@@ -70,7 +70,7 @@
   function eventLine(s, color) {
     var host = ui.querySelector('#tsw-events'); if (!host) return;
     var row = document.createElement('div'); row.textContent = s;
-    row.style.cssText = 'padding:5px;border-top:1px solid #344;color:' + (color || '#edf3f7');
+    row.style.cssText = 'padding:5px;border-top:1px solid #48433a;color:' + (color || '#edf3f7');
     host.prepend(row);
     while (host.children.length > 12) host.lastChild.remove();
   }
@@ -483,11 +483,11 @@
     if(!card){
       card=document.createElement("section");
       card.setAttribute("data-filter-key",key);
-      card.style.cssText="background:#172431;border:1px solid #345044;border-radius:12px;padding:13px";
+      card.style.cssText="background:#292c30;border:1px solid #65502d;border-radius:12px;padding:13px";
       var heading=document.createElement("div");
       heading.className="tsw-filter-heading";
       heading.textContent=f.name;
-      heading.style.cssText="font-family:'Vazirmatn ExtraBold',Vazirmatn,Tahoma,sans-serif;font-weight:800;color:#9fe6c5;font-size:40px;margin-bottom:9px";
+      heading.style.cssText="font-family:'Vazirmatn ExtraBold',Vazirmatn,Tahoma,sans-serif;font-weight:800;color:#D9A441;font-size:40px;margin-bottom:9px";
       var detail=document.createElement("div");
       detail.className="tsw-filter-detail";
       detail.textContent="در انتظار اجرای فیلتر...";
