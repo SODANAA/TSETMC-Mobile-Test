@@ -6,8 +6,39 @@
 <meta name="theme-color" content="#0b1118">
 <title>دیده‌بان هوشمند TSETMC</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1118;color:#edf3f7;font-family:Tahoma,Arial,sans-serif;line-height:1.8}.app{max-width:760px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 18px}.brand{font-weight:700;font-size:19px}.sub,.muted,small,.hint{color:#9aabba}.sub{font-size:11px;direction:ltr}.pill,.tag{border:1px solid #345044;border-radius:20px;padding:4px 10px;color:#8fe0b8;font-size:12px}.card{background:#151f2a;border:1px solid #293847;border-radius:16px;padding:16px;margin:12px 0}.head{display:flex;justify-content:space-between;align-items:center;gap:8px}.clock{font-variant-numeric:tabular-nums;direction:ltr}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#101923;border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:21px}button{border:0;border-radius:11px;padding:13px 15px;font:inherit;font-weight:bold;width:100%;margin-top:8px}button.primary{background:#20bd83;color:#06251b}button.secondary{background:#2b3947;color:#e8eef3}button:disabled{opacity:.45}.switch{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #293847}input{accent-color:#20bd83;width:20px;height:20px}.hint{font-size:12px}.status{font-weight:bold}.foot{text-align:center;color:#758696;font-size:11px;padding:15px}
-.filter-list{display:grid;gap:7px;margin-top:10px}.filter-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;background:#101923;border:1px solid #293847;border-radius:10px;text-align:right}.filter-row .slot{display:grid;gap:1px;min-width:0}.filter-row .name{font-weight:bold;overflow-wrap:anywhere}.filter-row small{color:#9aabba;font-size:11px}.filter-row input{width:20px;height:20px;flex-shrink:0;margin:0}.filter-feedback{min-height:1.7em;margin:8px 0 0}.importFilterBtn{width:100%;margin-top:8px;padding:10px;border:1px solid #345;background:#2b3947;color:#e8eef3;border-radius:10px;font:inherit;font-weight:bold}</style></head>
+:root{color-scheme:dark;--bg:#17191c;--surface:#222529;--surface2:#1b1e22;--line:#3a3d40;--text:#f0eee9;--muted:#a9a49a;--gold:#D9A441;--gold-soft:#b98732}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#1d2023 0%,#151719 100%);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.8}
+.app{max-width:760px;margin:auto;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 18px}
+.brand{font-weight:700;font-size:19px;color:var(--gold)}
+.sub,.muted,small,.hint{color:var(--muted)}
+.sub{font-size:11px;direction:ltr}
+.pill,.tag{border:1px solid #80612e;border-radius:20px;padding:4px 10px;color:var(--gold);font-size:12px;background:#29251d}
+.card{background:linear-gradient(145deg,#26292d,#202327);border:1px solid #48433a;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 8px 24px #0003}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.clock{font-variant-numeric:tabular-nums;direction:ltr}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#1b1e21;border:1px solid #373a3d;border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:21px;color:var(--gold)}
+button{border:1px solid #80612e;border-radius:11px;padding:13px 15px;font:inherit;font-weight:bold;width:100%;margin-top:8px}
+button.primary{background:linear-gradient(135deg,#d9a441,#b9852d);color:#211a0d;border-color:#e4b85e}
+button.secondary{background:#303337;color:#e8e4dc;border-color:#55504a}
+button:disabled{opacity:.45}
+.switch{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #3a3d40}
+input{accent-color:#D9A441;width:20px;height:20px}
+.hint{font-size:12px}
+.status{font-weight:bold}
+.foot{text-align:center;color:#8e8a82;font-size:11px;padding:15px}
+.filter-list{display:grid;gap:7px;margin-top:10px}
+.filter-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;background:#1b1e21;border:1px solid #44413b;border-radius:10px;text-align:right}
+.filter-row .slot{display:grid;gap:1px;min-width:0}
+.filter-row .name{font-weight:bold;color:#D9A441;overflow-wrap:anywhere}
+.filter-row small{color:#aaa49a;font-size:11px}
+.filter-row input{width:20px;height:20px;flex-shrink:0;margin:0}
+.filter-feedback{min-height:1.7em;margin:8px 0 0}
+.importFilterBtn{width:100%;margin-top:8px;padding:10px;border:1px solid #65502d;background:#303337;color:#e8e4dc;border-radius:10px;font:inherit;font-weight:bold}
+</style></head>
 <body><main class="app">
 <header class="top"><div><div class="brand">دیده‌بان هوشمند TSETMC</div><div class="sub">MOBILE DIRECT CONNECTION · TEST BUILD 2.2</div></div><span class="pill" id="pill">آماده</span></header>
 
