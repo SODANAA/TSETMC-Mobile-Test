@@ -487,7 +487,7 @@
       var heading=document.createElement("div");
       heading.className="tsw-filter-heading";
       heading.textContent=f.name;
-      heading.style.cssText="font-family:'Vazirmatn ExtraBold',Vazirmatn,Tahoma,sans-serif;font-weight:800;color:#9fe6c5;font-size:36px;margin-bottom:9px";
+      heading.style.cssText="font-family:'Vazirmatn ExtraBold',Vazirmatn,Tahoma,sans-serif;font-weight:800;color:#9fe6c5;font-size:38px;margin-bottom:9px";
       var detail=document.createElement("div");
       detail.className="tsw-filter-detail";
       detail.textContent="در انتظار اجرای فیلتر...";
@@ -508,7 +508,7 @@
     heading.textContent=f.name;
     detail.textContent=snap.rows.size+" نماد در خروجی";
     chips.replaceChildren();
-    snap.rows.forEach(function(info){var a=document.createElement(info.id?"a":"span");a.textContent=info.name;a.style.cssText="display:inline-block;padding:5px 9px;border:1px solid #456;border-radius:9px;background:#0d1721;color:#8fd3ff;text-decoration:none;font-family:\'Vazirmatn ExtraBold\',Vazirmatn,Tahoma,sans-serif;font-weight:800;font-size:34px;line-height:1.7;text-align:center;white-space:nowrap";if(info.id){a.href="https://www.tsetmc.com/instInfo/"+encodeURIComponent(info.id);a.target="_blank";a.rel="noopener noreferrer";}chips.appendChild(a);});
+    snap.rows.forEach(function(info){var a=document.createElement(info.id?"a":"span");a.textContent=info.name;a.style.cssText="display:inline-block;padding:5px 9px;border:1px solid #456;border-radius:9px;background:#0d1721;color:#8fd3ff;text-decoration:none;font-family:\'Vazirmatn ExtraBold\',Vazirmatn,Tahoma,sans-serif;font-weight:800;font-size:36px;line-height:1.7;text-align:center;white-space:nowrap";if(info.id){a.href="https://www.tsetmc.com/instInfo/"+encodeURIComponent(info.id);a.target="_blank";a.rel="noopener noreferrer";}chips.appendChild(a);});
   }
   function compare(f,snap){
     if(!snap.valid)return;
