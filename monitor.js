@@ -58,9 +58,27 @@
   }
   function panel() {
     var old = document.getElementById('tsw-mobile-panel'); if (old) old.remove();
-    var root = document.createElement('div'); root.id = 'tsw-mobile-panel';
-    root.style.cssText = 'position:fixed;z-index:2147483647;left:6px;right:6px;bottom:6px;max-height:83vh;overflow:auto;background:#202327;color:#f0eee9;border:2px solid #D9A441;border-radius:17px;padding:16px;font:16px Tahoma,Arial;box-shadow:0 3px 22px #000b;direction:rtl';
-    root.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px;color:#D9A441">پایشگر موبایل TSETMC</b><button id="tsw-stop" style="background:#a33;color:white;border:0;border-radius:7px;padding:7px 12px">توقف</button></div><div id="tsw-status" style="padding:6px 0;color:#D9A441">آماده‌سازی...</div><div id="tsw-results" style="display:grid;gap:8px;margin-top:8px"></div><div id="tsw-events"></div>';
+    var root = document.createElement('section'); root.id = 'tsw-mobile-panel'; root.dir = 'rtl';
+    root.innerHTML = '<style>' +
+      '#tsw-mobile-panel{position:fixed;z-index:2147483647;left:6px;right:6px;bottom:6px;max-height:83vh;overflow:hidden;display:flex;flex-direction:column;background:#252525;color:#F0F0F0;border:1px solid #C5A65A;border-radius:13px;box-shadow:0 6px 26px #000b,0 0 0 1px #8e753b;padding:0;font:16px Tahoma,Arial,sans-serif;direction:rtl}' +
+      '#tsw-mobile-panel *{box-sizing:border-box}' +
+      '#tsw-mobile-panel .tsw-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;background:linear-gradient(110deg,#171717,#353535);color:#E4C56D;font-weight:bold;flex:0 0 auto;border-bottom:1px solid #C5A65A}' +
+      '#tsw-mobile-panel .tsw-head button{color:#F4E7C2;background:#3b3423;border:1px solid #B99B50;border-radius:6px;padding:7px 12px;font:inherit;font-weight:bold}' +
+      '#tsw-mobile-panel .tsw-body{overflow-y:auto;overflow-x:hidden;padding:8px;display:flex;flex-direction:column;gap:10px;min-height:0;background:#252525}' +
+      '#tsw-mobile-panel #tsw-status{padding:6px 2px;color:#D9A441;font-size:15px}' +
+      '#tsw-mobile-panel #tsw-results{display:flex;flex-direction:column;gap:10px;margin:0}' +
+      '#tsw-mobile-panel .tsw-filter-card,#tsw-mobile-panel .tsw-filter-card:nth-child(odd),#tsw-mobile-panel .tsw-filter-card:nth-child(even){background:#353535;border:1px solid #B99B50;border-radius:10px;overflow:visible;flex:0 0 auto;min-width:0;color:#F0F0F0;box-shadow:0 2px 8px #0006;padding:0}' +
+      '#tsw-mobile-panel .tsw-filter-head{padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:bold;line-height:1.6;border-radius:9px 9px 0 0;background:linear-gradient(100deg,#252525,#3b3423);border-bottom:1px solid #9E8547}' +
+      '#tsw-mobile-panel .tsw-filter-heading{font-family:inherit;font-weight:800;color:#D9A441;text-align:right;font-size:40px;line-height:1.6;overflow-wrap:anywhere;flex:1;min-width:0;margin:0}' +
+      '#tsw-mobile-panel .tsw-filter-detail{padding:5px 10px;color:#E8D6A0;font-size:15px;line-height:1.6;border-bottom:1px solid #B99B504d;overflow-wrap:anywhere;margin:0}' +
+      '#tsw-mobile-panel .tsw-filter-chips{padding:8px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));align-items:stretch;gap:7px;min-height:34px;height:auto}' +
+      '#tsw-mobile-panel .tsw-symbol,#tsw-mobile-panel .tsw-filter-card:nth-child(odd) .tsw-symbol,#tsw-mobile-panel .tsw-filter-card:nth-child(even) .tsw-symbol{display:flex;width:auto;min-width:0;min-height:40px;padding:7px 5px;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;background:#242424;border:1px solid #D5B45D;border-radius:13px;color:#E8D6A0;text-decoration:none;font-family:inherit;font-weight:800;font-size:38px;line-height:1.7;box-sizing:border-box}' +
+      '#tsw-mobile-panel .tsw-symbol:hover{background:#3a3323;border-color:#F2D27A}' +
+      '#tsw-mobile-panel #tsw-events{padding:0 2px;color:#E8D6A0;font-size:14px}' +
+      '#tsw-mobile-panel #tsw-events>div{padding:5px;border-top:1px solid #48433a}' +
+      '</style>' +
+      '<div class="tsw-head"><b style="font-size:18px">خروجی زنده پایش فیلترها</b><button id="tsw-stop" type="button">توقف</button></div>' +
+      '<div class="tsw-body"><div id="tsw-status">آماده‌سازی...</div><div id="tsw-results"></div><div id="tsw-events"></div></div>';
     document.documentElement.appendChild(root);
     root.querySelector('#tsw-stop').onclick = stop;
     return root;
@@ -482,21 +500,20 @@
     var card=Array.from(host.children).find(function(x){return x.getAttribute("data-filter-key")===key;});
     if(!card){
       card=document.createElement("section");
+      card.className="tsw-filter-card";
       card.setAttribute("data-filter-key",key);
-      // Match only the extension's filter-card colors; keep mobile sizing/layout.
-      card.style.cssText="background:#353535;border:1px solid #B99B50;border-radius:10px;padding:13px;color:#F0F0F0";
+      var head=document.createElement("div");
+      head.className="tsw-filter-head";
       var heading=document.createElement("div");
       heading.className="tsw-filter-heading";
       heading.textContent=f.name;
-      heading.style.cssText="font-family:'Vazirmatn ExtraBold',Vazirmatn,Tahoma,sans-serif;font-weight:800;color:#D9A441;font-size:40px;margin-bottom:9px";
       var detail=document.createElement("div");
       detail.className="tsw-filter-detail";
       detail.textContent="در انتظار اجرای فیلتر...";
-      detail.style.cssText="color:#fff;font-size:15px;margin-bottom:8px";
       var chips=document.createElement("div");
       chips.className="tsw-filter-chips";
-      chips.style.cssText="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));align-items:stretch;gap:7px;min-height:34px;height:auto";
-      card.append(heading,detail,chips);
+      head.appendChild(heading);
+      card.append(head,detail,chips);
       host.appendChild(card);
     }
     return card;
@@ -511,12 +528,9 @@
     chips.replaceChildren();
     snap.rows.forEach(function(info){
       var a=document.createElement(info.id?"a":"span");
+      a.className="tsw-symbol";
       a.textContent=info.name;
-      // Extension symbol-card colors only. Preserve mobile font family and 38px size.
-      a.style.cssText="display:flex;width:auto;min-width:0;min-height:40px;padding:7px 5px;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;border-radius:13px;border:1px solid #D5B45D;background:#242424;color:#E8D6A0;text-decoration:none;font-family:'Vazirmatn ExtraBold',Vazirmatn,Tahoma,sans-serif;font-weight:800;font-size:38px;line-height:1.7;box-sizing:border-box";
       if(info.id){a.href="https://www.tsetmc.com/instInfo/"+encodeURIComponent(info.id);a.target="_blank";a.rel="noopener noreferrer";}
-      a.addEventListener("mouseenter",function(){this.style.background="#3a3323";this.style.borderColor="#F2D27A";});
-      a.addEventListener("mouseleave",function(){this.style.background="#242424";this.style.borderColor="#D5B45D";});
       chips.appendChild(a);
     });
   }
