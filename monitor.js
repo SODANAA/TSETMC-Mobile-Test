@@ -249,7 +249,7 @@
     // Match the known-working extension behavior: selecting a saved filter
     // is confirmed by allowing TSETMC to react, not by requiring parsed rows.
     var waitForWatchlist = async function () {
-      await sleep(400);
+      await sleep(320);
       return true;
     };
 
@@ -561,7 +561,7 @@
           status('فیلتر «' + f.name + '» ثبت شد؛ در حال خواندن خروجی دیده‌بان ...');
           // TSETMC refreshes its shared watchlist asynchronously after a saved
           // filter is selected. Give the page time to replace the previous rows.
-          await sleep(300);
+          await sleep(250);
           var snap = snapshot();
           var snapshotDeadline = Date.now() + 6500;
           var stableEmptyChecks = 0;
@@ -581,7 +581,7 @@
               };
               break;
             }
-            await sleep(180);
+            await sleep(150);
             snap = snapshot();
           }
           if (!snap.valid) throw new Error('خروجی این فیلتر دریافت نشد. ' + (snap.reason || 'علت نامشخص'));
