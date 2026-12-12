@@ -68,7 +68,7 @@
       '#tsw-mobile-panel #tsw-status{padding:6px 2px;color:#D9A441;font-size:15px}' +
       '#tsw-mobile-panel #tsw-results{display:flex;flex-direction:column;gap:10px;margin:0}' +
       '#tsw-mobile-panel .tsw-filter-card{background:#353535;border:1px solid #B99B50;border-radius:10px;overflow:visible;flex:0 0 auto;min-width:0;color:#F0F0F0;box-shadow:0 2px 8px #0006;padding:0}' +
-      '#tsw-mobile-panel .tsw-filter-card:nth-child(odd){border-color:#D5B45D}' +
+      '#tsw-mobile-panel .tsw-filter-card:nth-child(odd){border-color:#36A269}' +
       '#tsw-mobile-panel .tsw-filter-card:nth-child(even){border-color:#C75A5A}' +
       '#tsw-mobile-panel .tsw-filter-head{padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:bold;line-height:1.6;border-radius:9px 9px 0 0;background:linear-gradient(100deg,#252525,#3b3423);border-bottom:1px solid #9E8547}' +
       '#tsw-mobile-panel .tsw-filter-heading{font-family:inherit;font-weight:800;color:#D9A441;text-align:right;font-size:40px;line-height:1.6;overflow-wrap:anywhere;flex:1;min-width:0;margin:0}' +
