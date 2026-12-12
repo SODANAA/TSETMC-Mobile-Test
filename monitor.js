@@ -483,12 +483,8 @@
     if(!card){
       card=document.createElement("section");
       card.setAttribute("data-filter-key",key);
-      var filterIndex = filters.findIndex(function(item){return String(item.id || item.name)===key;});
-      var isOddFilter = filterIndex < 0 || filterIndex % 2 === 0;
-      card.setAttribute("data-filter-tone", isOddFilter ? "odd" : "even");
-      card.style.cssText = isOddFilter
-        ? "background:#304C78;border:1px solid #496B9D;border-radius:7px;padding:13px;color:#fff"
-        : "background:#28634F;border:1px solid #3D8068;border-radius:7px;padding:13px;color:#fff";
+      // Match only the extension's filter-card colors; keep mobile sizing/layout.
+      card.style.cssText="background:#353535;border:1px solid #B99B50;border-radius:10px;padding:13px;color:#F0F0F0";
       var heading=document.createElement("div");
       heading.className="tsw-filter-heading";
       heading.textContent=f.name;
@@ -513,17 +509,14 @@
     heading.textContent=f.name;
     detail.textContent=snap.rows.size+" نماد در خروجی";
     chips.replaceChildren();
-    var isOddFilter = card.getAttribute("data-filter-tone") !== "even";
-    var symbolBackground = isOddFilter ? "#B9D7F5" : "#B8E4C9";
-    var symbolBorder = isOddFilter ? "#91B9E3" : "#8AC9A5";
-    var symbolText = isOddFilter ? "#183B62" : "#164C31";
     snap.rows.forEach(function(info){
       var a=document.createElement(info.id?"a":"span");
       a.textContent=info.name;
-      a.style.cssText="display:flex;width:auto;min-width:0;min-height:40px;padding:7px 5px;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;border-radius:5px;border:1px solid "+symbolBorder+";background:"+symbolBackground+";color:"+symbolText+";text-decoration:none;font-family:'Vazirmatn ExtraBold',Vazirmatn,Tahoma,sans-serif;font-weight:800;font-size:38px;line-height:1.7;box-sizing:border-box";
+      // Extension symbol-card colors only. Preserve mobile font family and 38px size.
+      a.style.cssText="display:flex;width:auto;min-width:0;min-height:40px;padding:7px 5px;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;border-radius:13px;border:1px solid #D5B45D;background:#242424;color:#E8D6A0;text-decoration:none;font-family:'Vazirmatn ExtraBold',Vazirmatn,Tahoma,sans-serif;font-weight:800;font-size:38px;line-height:1.7;box-sizing:border-box";
       if(info.id){a.href="https://www.tsetmc.com/instInfo/"+encodeURIComponent(info.id);a.target="_blank";a.rel="noopener noreferrer";}
-      a.addEventListener("mouseenter",function(){this.style.background=isOddFilter?"#A3C9EF":"#A2D8B8";});
-      a.addEventListener("mouseleave",function(){this.style.background=symbolBackground;});
+      a.addEventListener("mouseenter",function(){this.style.background="#3a3323";this.style.borderColor="#F2D27A";});
+      a.addEventListener("mouseleave",function(){this.style.background="#242424";this.style.borderColor="#D5B45D";});
       chips.appendChild(a);
     });
   }
