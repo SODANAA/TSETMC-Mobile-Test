@@ -38,9 +38,17 @@ input{accent-color:#D9A441;width:20px;height:20px}
 .filter-row input{width:20px;height:20px;flex-shrink:0;margin:0}
 .filter-feedback{min-height:1.7em;margin:8px 0 0}
 .importFilterBtn{width:100%;margin-top:8px;padding:10px;border:1px solid #65502d;background:#303337;color:#e8e4dc;border-radius:10px;font:inherit;font-weight:bold}
+
+/* SODANA golden brand header only */
+.top{position:relative;justify-content:flex-start;align-items:flex-start;min-height:154px}
+.top .pill{position:absolute;left:0;top:8px;z-index:2;flex-shrink:0}
+.sodana-brand{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:calc(100% - 76px);max-width:320px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.sodana-logo{display:block;width:100%;height:auto;max-height:107px;object-fit:contain}
+.sodana-tagline{color:var(--gold);font-size:11px;font-weight:700;line-height:1.5;text-align:center;direction:ltr;letter-spacing:.15px}
+@media(max-width:420px){.top{min-height:122px}.sodana-brand{width:calc(100% - 68px)}.sodana-logo{max-height:88px}.sodana-tagline{font-size:9px}}
 </style></head>
 <body><main class="app">
-<header class="top"><div><div class="brand">دیده‌بان هوشمند TSETMC</div><div class="sub">MOBILE DIRECT CONNECTION · TEST BUILD 2.2</div></div><span class="pill" id="pill">آماده</span></header>
+<header class="top"><div class="sodana-brand"><img class="sodana-logo" src="sodana-gold-logo.webp" alt="SODANA"><div class="sodana-tagline">Iranian Stock Market Filter Management Software</div></div><span class="pill" id="pill">آماده</span></header>
 
 
 
