@@ -68,11 +68,17 @@
       '#tsw-mobile-panel .tsw-brand-subtitle{color:#E2C46E;font-size:7px;font-weight:700;letter-spacing:.1px;white-space:nowrap;direction:ltr;line-height:1.2}' +
       '#tsw-mobile-panel .tsw-head-title{grid-column:2;position:static;justify-self:center;transform:none;display:block;padding:5px 14px;background:#F3E7C8;color:#51452D;border:1px solid #D8C18A;border-radius:7px;box-shadow:0 1px 3px #0003;font-size:12px;line-height:1.2;white-space:nowrap;text-align:center;pointer-events:none}' +
       '#tsw-mobile-panel .tsw-head-actions{grid-column:3;justify-self:end;display:flex;align-items:center;flex:0 0 auto}' +
+      '#tsw-mobile-panel .tsw-head-actions{gap:4px;flex-wrap:nowrap}' +
+      '#tsw-mobile-panel .tsw-layout-btn{font-size:11px!important;padding:4px 6px!important;white-space:nowrap;opacity:.72}' +
+      '#tsw-mobile-panel .tsw-layout-btn.is-active{opacity:1;background:#E8D6A0!important;color:#302719!important;border-color:#E8D6A0!important}' +
       '#tsw-mobile-panel .tsw-head button{cursor:pointer;touch-action:auto;color:#F4E7C2;background:#3b3423;border:1px solid #B99B50;border-radius:6px;padding:3px 8px;margin:0;width:auto;font:inherit;font-weight:bold}' +
-      '@media(max-width:380px){#tsw-mobile-panel .tsw-head{gap:5px;padding:7px 8px;min-height:45px}#tsw-mobile-panel .tsw-brand{width:62px}#tsw-mobile-panel .tsw-brand img{width:62px;height:21px}#tsw-mobile-panel .tsw-brand-subtitle{font-size:6px;letter-spacing:0}#tsw-mobile-panel .tsw-head-title{font-size:10px;padding:4px 7px}#tsw-mobile-panel .tsw-head button{font-size:11px;padding:3px 5px}}' +
+      '@media(max-width:380px){#tsw-mobile-panel .tsw-head{gap:4px;padding:7px 6px;min-height:45px}#tsw-mobile-panel .tsw-brand{width:58px}#tsw-mobile-panel .tsw-brand img{width:58px;height:20px}#tsw-mobile-panel .tsw-brand-subtitle{font-size:5.5px;letter-spacing:0}#tsw-mobile-panel .tsw-head-title{font-size:9px;padding:4px 5px}#tsw-mobile-panel .tsw-head button{font-size:10px;padding:3px 4px}#tsw-mobile-panel .tsw-layout-btn{font-size:9px!important;padding:3px 4px!important}}' +
       '#tsw-mobile-panel .tsw-body{overflow-y:auto;overflow-x:hidden;padding:8px;display:flex;flex-direction:column;gap:10px;min-height:0;background:#252525}' +
       '#tsw-mobile-panel #tsw-status{padding:6px 2px;color:#D9A441;font-size:15px}' +
       '#tsw-mobile-panel #tsw-results{display:flex;flex-direction:column;gap:10px;margin:0}' +
+      '#tsw-mobile-panel.tsw-layout-vertical #tsw-results{display:flex;flex-direction:column;gap:10px;margin:0;overflow:visible}' +
+      '#tsw-mobile-panel.tsw-layout-horizontal #tsw-results{display:flex;flex-direction:row;align-items:stretch;gap:10px;margin:0;overflow-x:auto;overflow-y:hidden;padding:0 0 5px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}' +
+      '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-card{flex:0 0 min(78vw,310px);width:min(78vw,310px);max-width:310px;scroll-snap-align:start}' +
       '#tsw-mobile-panel .tsw-filter-card{background:#353535;border:1px solid #B99B50;border-radius:10px;overflow:visible;flex:0 0 auto;min-width:0;color:#F0F0F0;box-shadow:0 2px 8px #0006;padding:0}' +
       '#tsw-mobile-panel .tsw-filter-card:nth-child(odd),#tsw-mobile-panel .tsw-filter-card:nth-child(even){border-color:#B99B50}' +
       '#tsw-mobile-panel .tsw-filter-head{padding:7px 10px 6px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:bold;line-height:1.5;border-radius:9px 9px 0 0;background:linear-gradient(100deg,#252525,#3b3423);border-bottom:1px solid #9E8547}' +
@@ -84,10 +90,23 @@
       '#tsw-mobile-panel #tsw-events{padding:0 2px;color:#E8D6A0;font-size:14px}' +
       '#tsw-mobile-panel #tsw-events>div{padding:5px;border-top:1px solid #48433a}' +
       '</style>' +
-      '<div class="tsw-head"><div class="tsw-brand"><img src="https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216" alt="SODANA"><span class="tsw-brand-subtitle">Iranian Stock Market Filter Management Software</span></div><span class="tsw-head-title">خروجی زنده پایش فیلترها</span><span class="tsw-head-actions"><button id="tsw-stop" type="button">توقف</button></span></div>' +
+      '<div class="tsw-head"><div class="tsw-brand"><img src="https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216" alt="SODANA"><span class="tsw-brand-subtitle">Iranian Stock Market Filter Management Software</span></div><span class="tsw-head-title">خروجی زنده پایش فیلترها</span><span class="tsw-head-actions"><button class="tsw-layout-btn is-active" id="tsw-layout-vertical" data-layout="vertical" type="button" aria-pressed="true">عمودی</button><button class="tsw-layout-btn" id="tsw-layout-horizontal" data-layout="horizontal" type="button" aria-pressed="false">افقی</button><button id="tsw-stop" type="button">توقف</button></span></div>' +
       '<div class="tsw-body"><div id="tsw-status">آماده‌سازی...</div><div id="tsw-results"></div><div id="tsw-events"></div></div>';
     document.documentElement.appendChild(root);
+    root.classList.add('tsw-layout-vertical');
     root.querySelector('#tsw-stop').onclick = stop;
+    root.querySelectorAll('.tsw-layout-btn').forEach(function (button) {
+      button.onclick = function () {
+        var mode = button.getAttribute('data-layout') === 'horizontal' ? 'horizontal' : 'vertical';
+        root.classList.toggle('tsw-layout-horizontal', mode === 'horizontal');
+        root.classList.toggle('tsw-layout-vertical', mode === 'vertical');
+        root.querySelectorAll('.tsw-layout-btn').forEach(function (item) {
+          var active = item.getAttribute('data-layout') === mode;
+          item.classList.toggle('is-active', active);
+          item.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      };
+    });
     return root;
   }
   var ui = panel();
