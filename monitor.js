@@ -79,6 +79,13 @@
       '#tsw-mobile-panel.tsw-layout-vertical #tsw-results{display:flex;flex-direction:column;gap:10px;margin:0;overflow:visible}' +
       '#tsw-mobile-panel.tsw-layout-horizontal #tsw-results{display:flex;flex-direction:row;align-items:stretch;gap:10px;margin:0;overflow-x:auto;overflow-y:hidden;padding:0 0 5px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}' +
       '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-card{flex:0 0 min(78vw,310px);width:min(78vw,310px);max-width:310px;scroll-snap-align:start}' +
+      '#tsw-mobile-panel.tsw-layout-strip #tsw-results{display:flex;flex-direction:column;gap:7px;overflow:visible}' +
+      '#tsw-mobile-panel.tsw-layout-strip .tsw-filter-card{display:flex;flex-direction:row;align-items:stretch;width:100%;max-width:none;min-height:54px;overflow:hidden;border-radius:8px}' +
+      '#tsw-mobile-panel.tsw-layout-strip .tsw-filter-head{flex:0 0 112px;min-width:0;display:flex;align-items:center;justify-content:center;padding:5px;border:0;border-left:1px solid #9E8547;border-radius:0;background:#292929}' +
+      '#tsw-mobile-panel.tsw-layout-strip .tsw-filter-heading{font-size:12px;line-height:1.35}' +
+      '#tsw-mobile-panel.tsw-layout-strip .tsw-filter-detail{display:none}' +
+      '#tsw-mobile-panel.tsw-layout-strip .tsw-filter-chips{display:flex;flex:1;min-width:0;align-items:center;gap:5px;padding:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;-webkit-overflow-scrolling:touch}' +
+      '#tsw-mobile-panel.tsw-layout-strip .tsw-symbol{flex:0 0 auto;width:auto;min-width:54px;min-height:34px;padding:4px 8px;border-radius:8px;font-size:12px;white-space:nowrap}' +
       '#tsw-mobile-panel .tsw-filter-card{background:#353535;border:1px solid #B99B50;border-radius:10px;overflow:visible;flex:0 0 auto;min-width:0;color:#F0F0F0;box-shadow:0 2px 8px #0006;padding:0}' +
       '#tsw-mobile-panel .tsw-filter-card:nth-child(odd),#tsw-mobile-panel .tsw-filter-card:nth-child(even){border-color:#B99B50}' +
       '#tsw-mobile-panel .tsw-filter-head{padding:7px 10px 6px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:bold;line-height:1.5;border-radius:9px 9px 0 0;background:linear-gradient(100deg,#252525,#3b3423);border-bottom:1px solid #9E8547}' +
@@ -90,15 +97,17 @@
       '#tsw-mobile-panel #tsw-events{padding:0 2px;color:#E8D6A0;font-size:14px}' +
       '#tsw-mobile-panel #tsw-events>div{padding:5px;border-top:1px solid #48433a}' +
       '</style>' +
-      '<div class="tsw-head"><div class="tsw-brand"><img src="https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216" alt="SODANA"><span class="tsw-brand-subtitle">Iranian Stock Market Filter Management Software</span></div><span class="tsw-head-title">خروجی زنده پایش فیلترها</span><span class="tsw-head-actions"><button class="tsw-layout-btn is-active" id="tsw-layout-vertical" data-layout="vertical" type="button" aria-pressed="true">عمودی</button><button class="tsw-layout-btn" id="tsw-layout-horizontal" data-layout="horizontal" type="button" aria-pressed="false">افقی</button><button id="tsw-stop" type="button">توقف</button></span></div>' +
+      '<div class="tsw-head"><div class="tsw-brand"><img src="https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216" alt="SODANA"><span class="tsw-brand-subtitle">Iranian Stock Market Filter Management Software</span></div><span class="tsw-head-title">خروجی زنده پایش فیلترها</span><span class="tsw-head-actions"><button class="tsw-layout-btn is-active" id="tsw-layout-vertical" data-layout="vertical" type="button" aria-pressed="true">عمودی</button><button class="tsw-layout-btn" id="tsw-layout-horizontal" data-layout="horizontal" type="button" aria-pressed="false">افقی</button><button class="tsw-layout-btn" id="tsw-layout-strip" data-layout="strip" type="button" aria-pressed="false">نواری</button><button id="tsw-stop" type="button">توقف</button></span></div>' +
       '<div class="tsw-body"><div id="tsw-status">آماده‌سازی...</div><div id="tsw-results"></div><div id="tsw-events"></div></div>';
     document.documentElement.appendChild(root);
     root.classList.add('tsw-layout-vertical');
     root.querySelector('#tsw-stop').onclick = stop;
     root.querySelectorAll('.tsw-layout-btn').forEach(function (button) {
       button.onclick = function () {
-        var mode = button.getAttribute('data-layout') === 'horizontal' ? 'horizontal' : 'vertical';
+        var mode = button.getAttribute('data-layout');
+        if (mode !== 'horizontal' && mode !== 'strip') mode = 'vertical';
         root.classList.toggle('tsw-layout-horizontal', mode === 'horizontal');
+        root.classList.toggle('tsw-layout-strip', mode === 'strip');
         root.classList.toggle('tsw-layout-vertical', mode === 'vertical');
         root.querySelectorAll('.tsw-layout-btn').forEach(function (item) {
           var active = item.getAttribute('data-layout') === mode;
