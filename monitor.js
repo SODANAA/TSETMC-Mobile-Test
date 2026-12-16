@@ -202,9 +202,63 @@
     var after = selectedSettingState(refreshed);
     return { found: true, ok: after === wanted, state: after };
   }
+  // TSETMC may render its toolbar and filter manager inside a same-origin frame.
+  // Search every accessible page document, just as snapshot() already does.
+  function pageDocuments() {
+    return accessiblePageDocuments().docs;
+  }
+  function findFilterList() {
+    var docs = pageDocuments();
+    for (var i = 0; i < docs.length; i++) {
+      var lists = Array.from(docs[i].querySelectorAll('#FilterIndex'));
+      var found = lists.find(visible);
+      if (found) return found;
+    }
+    return null;
+  }
   function findQueryButton() {
-    return document.querySelector('#SettingsDesc a.MwQuery') ||
-      Array.from(document.querySelectorAll('a')).find(function (a) { return /فیلتر|query/i.test((a.title || '') + ' ' + a.textContent); });
+    var docs = pageDocuments();
+    for (var i = 0; i < docs.length; i++) {
+      var direct = docs[i].querySelector('#SettingsDesc a.MwQuery, #SettingsDesc .MwQuery, a.MwQuery, button.MwQuery');
+      if (direct && visible(direct)) return direct;
+    }
+    var candidates = [];
+    docs.forEach(function (doc) {
+      Array.from(doc.querySelectorAll('a,button,[role="button"],[title],[aria-label],[data-tooltip],[data-bs-original-title],[onclick]'))
+        .filter(visible)
+        .forEach(function (el) {
+          var label = norm([
+            el.getAttribute('aria-label'), el.getAttribute('title'),
+            el.getAttribute('data-tooltip'), el.getAttribute('data-bs-original-title'),
+            el.getAttribute('data-original-title'), el.innerText, el.textContent
+          ].filter(Boolean).join(' '));
+          if (!/فیلتر|filter|query/i.test(label) || /فیلتر\s*جدید/.test(label)) return;
+          var score = 0;
+          if (/^(فیلتر|فیلترها|مدیریت فیلترها|filter|filters|query)$/i.test(label)) score += 100;
+          if (/فیلتر/.test(label)) score += 30;
+          if (/query|filter/i.test(label)) score += 20;
+          if (el.matches && el.matches('button,[role="button"]')) score += 5;
+          candidates.push({ el: el, score: score });
+        });
+    });
+    candidates.sort(function (a, b) { return b.score - a.score; });
+    return candidates.length ? candidates[0].el : null;
+  }
+  function visibleFilterEditor() {
+    var docs = pageDocuments();
+    for (var i = 0; i < docs.length; i++) {
+      var editors = Array.from(docs[i].querySelectorAll('#InputFilterCode')).filter(visible);
+      if (editors.length) return editors[0];
+    }
+    return null;
+  }
+  function visibleFilterNameInput() {
+    var docs = pageDocuments();
+    for (var i = 0; i < docs.length; i++) {
+      var names = Array.from(docs[i].querySelectorAll('#InputFilterName,#FilterName,#InputFilterTitle,#FilterTitle')).filter(visible);
+      if (names.length) return names[0];
+    }
+    return null;
   }
   function findSaved(list, name) {
     if (!list) return null;
@@ -223,11 +277,13 @@
   function setValue(el, value) {
     if (!el) return false;
     el.focus();
-    var proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    var view = el.ownerDocument && el.ownerDocument.defaultView || window;
+    var proto = el.tagName === 'TEXTAREA' ? view.HTMLTextAreaElement.prototype : view.HTMLInputElement.prototype;
     var setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
     if (setter) setter.call(el, value); else el.value = value;
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
+    var EventCtor = view.Event || Event;
+    el.dispatchEvent(new EventCtor('input', { bubbles: true }));
+    el.dispatchEvent(new EventCtor('change', { bubbles: true }));
     return true;
   }
   async function waitFor(fn, timeout) {
@@ -245,7 +301,7 @@
   }
   async function executeFilter(f) {
     if (!location.hostname.includes('tsetmc.com')) throw new Error('این فرمان فقط در صفحه TSETMC اجرا می‌شود.');
-    var filterList = function () { return document.querySelector('#FilterIndex'); };
+    var filterList = function () { return findFilterList(); };
     // Match the known-working extension behavior: selecting a saved filter
     // is confirmed by allowing TSETMC to react, not by requiring parsed rows.
     var waitForWatchlist = async function () {
@@ -279,7 +335,10 @@
       editor = await waitFor(function () { return visibleFilterEditor(); }, 1800).catch(function () { return null; });
       if (!editor) {
         // Use the real Add control in TSETMC's filter list. Never create a blank sheet.
-        var addButton = document.querySelector('#FilterIndex > .awesome.black');
+        var addButton = list && Array.from(list.children).find(function (el) {
+          return el.matches && el.matches('.awesome.black') && visible(el);
+        });
+        if (!addButton && list) addButton = list.querySelector('.awesome.black');
         if (!addButton || !visible(addButton)) throw new Error('دکمه افزودن فیلتر در فهرست TSETMC پیدا نشد.');
         click(addButton);
         editor = await waitFor(function () { return visibleFilterEditor(); }, 10000);
