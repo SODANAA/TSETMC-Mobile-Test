@@ -98,102 +98,74 @@
       '#tsw-mobile-panel .tsw-symbol:hover{background:#3a3323;border-color:#F2D27A}' +
       '#tsw-mobile-panel #tsw-events{padding:0 2px;color:#E8D6A0;font-size:14px}' +
       '#tsw-mobile-panel #tsw-events>div{padding:5px;border-top:1px solid #48433a}' +
-      '#tsw-mobile-panel .tsw-resize-handle{position:absolute;z-index:2147483000;width:28px;height:28px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:ns-resize;border:3px solid #FFF0B8;border-radius:50%;background:#D9A441;box-shadow:0 0 0 4px #D9A44166,0 0 20px 8px #FFD76A;opacity:0;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .15s,box-shadow .15s}' +
-      '#tsw-mobile-panel.tsw-resize-ready .tsw-resize-handle{opacity:1;pointer-events:auto;box-shadow:0 0 0 4px #D9A44166,0 0 18px 7px #FFD76A}' +
-      '#tsw-mobile-panel .tsw-resize-top{top:16px;left:50%}#tsw-mobile-panel .tsw-resize-bottom{bottom:16px;left:50%}#tsw-mobile-panel .tsw-resize-left{left:16px;top:50%}#tsw-mobile-panel .tsw-resize-right{right:16px;top:50%;transform:translate(50%,-50%)}' +
+      '#tsw-mobile-panel .tsw-resize-pad{position:absolute;z-index:2147483000;top:59px;left:50%;transform:translateX(-50%);display:none;grid-template-columns:42px 42px 42px;grid-template-rows:42px 42px 42px;gap:5px;align-items:center;justify-items:center;padding:8px;border:2px solid #FFF0B8;border-radius:14px;background:#242019f2;box-shadow:0 0 0 4px #D9A44166,0 0 22px 8px #FFD76A;direction:ltr}' +
+      '#tsw-mobile-panel.tsw-resize-ready .tsw-resize-pad{display:grid}' +
+      '#tsw-mobile-panel .tsw-arrow{display:flex;align-items:center;justify-content:center;width:42px;height:42px;margin:0;padding:0;border:1px solid #FFF0B8;border-radius:10px;background:#D9A441;color:#241b0b;font:900 25px/1 Tahoma,Arial,sans-serif;box-shadow:0 2px 8px #0009;cursor:pointer;touch-action:manipulation}' +
+      '#tsw-mobile-panel .tsw-arrow:active{background:#FFE08A;transform:scale(.94)}' +
+      '#tsw-mobile-panel .tsw-arrow-up{grid-column:2;grid-row:1}#tsw-mobile-panel .tsw-arrow-left{grid-column:1;grid-row:2}#tsw-mobile-panel .tsw-arrow-right{grid-column:3;grid-row:2}#tsw-mobile-panel .tsw-arrow-down{grid-column:2;grid-row:3}' +
       '</style>' +
       '<div class="tsw-head"><div class="tsw-brand"><img src="https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216" alt="SODANA"><span class="tsw-brand-subtitle">Iranian Stock Market Filter Management Software</span></div><span class="tsw-head-title">خروجی زنده پایش فیلترها</span><span class="tsw-head-actions"><button class="tsw-layout-btn is-active" id="tsw-layout-vertical" data-layout="vertical" type="button" aria-pressed="true">عمودی</button><button class="tsw-layout-btn" id="tsw-layout-horizontal" data-layout="horizontal" type="button" aria-pressed="false">افقی</button><button id="tsw-stop" type="button">توقف</button></span></div>' +
       '<div class="tsw-body"><div id="tsw-status">آماده‌سازی...</div><div id="tsw-results"></div><div id="tsw-events"></div></div>';
-    ['top','bottom','left','right'].forEach(function (side) {
-      var handle = document.createElement('span');
-      handle.className = 'tsw-resize-handle tsw-resize-' + side;
-      handle.setAttribute('aria-hidden', 'true');
-      root.appendChild(handle);
-    });
     document.documentElement.appendChild(root);
     root.classList.add('tsw-layout-vertical');
 
-    // Long-press the panel body to reveal persistent resize handles.
-    // Handles own their pointer stream so touch dragging works reliably on mobile Safari.
-    var resizePressTimer = null, resizeActive = false;
-    var resizePressPointerId = null, resizePress = null;
-    function cancelResizePress() {
-      if (resizePressTimer) clearTimeout(resizePressTimer);
-      resizePressTimer = null;
-      resizePress = null;
-    }
-    root.addEventListener('pointerdown', function (event) {
-      var target = event.target;
-      var handle = target && target.closest ? target.closest('.tsw-resize-handle') : null;
-      if (handle) return;
-      if (event.button !== undefined && event.button !== 0) return;
-      if (target && target.closest && target.closest('button,a,input,textarea,select')) return;
-      cancelResizePress();
-      if (root.classList.contains('tsw-resize-ready')) {
-        root.classList.remove('tsw-resize-ready');
-        return;
-      }
-      resizePressPointerId = event.pointerId;
-      resizePress = { x: event.clientX, y: event.clientY };
-      resizePressTimer = setTimeout(function () {
-        if (!resizePress) return;
-        root.classList.add('tsw-resize-ready');
-        cancelResizePress();
-      }, 550);
-    });
-    window.addEventListener('pointermove', function (event) {
-      if (resizePress && event.pointerId === resizePressPointerId &&
-          (Math.abs(event.clientX - resizePress.x) > 14 || Math.abs(event.clientY - resizePress.y) > 14)) {
-        cancelResizePress();
-      }
-    }, { passive: true });
-    function endPanelPress(event) {
-      if (event && resizePressPointerId !== null && event.pointerId !== resizePressPointerId) return;
-      cancelResizePress();
-      resizePressPointerId = null;
-    }
-    window.addEventListener('pointerup', endPanelPress);
-    window.addEventListener('pointercancel', endPanelPress);
+    // Tap the panel to show a four-arrow click control; tap outside it to dismiss.
+    var resizePad = document.createElement('div');
+    resizePad.className = 'tsw-resize-pad';
+    resizePad.setAttribute('role', 'group');
+    resizePad.setAttribute('aria-label', 'تغییر اندازه پنل');
+    resizePad.innerHTML =
+      '<button type="button" class="tsw-arrow tsw-arrow-up" aria-label="افزایش ارتفاع">↑</button>' +
+      '<button type="button" class="tsw-arrow tsw-arrow-left" aria-label="افزایش عرض از چپ">←</button>' +
+      '<button type="button" class="tsw-arrow tsw-arrow-right" aria-label="افزایش عرض از راست">→</button>' +
+      '<button type="button" class="tsw-arrow tsw-arrow-down" aria-label="کاهش ارتفاع">↓</button>';
+    root.appendChild(resizePad);
 
-    root.querySelectorAll('.tsw-resize-handle').forEach(function (handle) {
-      var drag = null;
-      handle.addEventListener('pointerdown', function (event) {
-        if (!root.classList.contains('tsw-resize-ready')) return;
-        if (event.button !== undefined && event.button !== 0) return;
-        cancelResizePress();
+    function closeResizePad() { root.classList.remove('tsw-resize-ready'); }
+    function changePanelSize(direction) {
+      var rect = root.getBoundingClientRect();
+      var step = 32;
+      var maxHeight = window.innerHeight - 12;
+      var minHeight = Math.round(window.innerHeight * 0.35);
+      var left = parseFloat(root.style.left) || 6;
+      var right = parseFloat(root.style.right) || 6;
+      var nextHeight = rect.height;
+      if (direction === 'up') nextHeight = Math.min(maxHeight, rect.height + step);
+      if (direction === 'down') nextHeight = Math.max(minHeight, rect.height - step);
+      if (direction === 'left') left = Math.max(0, left - step);
+      if (direction === 'right') right = Math.max(0, right - step);
+      root.style.height = nextHeight + 'px';
+      root.style.maxHeight = maxHeight + 'px';
+      root.style.left = left + 'px';
+      root.style.right = right + 'px';
+    }
+    resizePad.querySelectorAll('.tsw-arrow').forEach(function (button) {
+      button.addEventListener('click', function (event) {
         event.preventDefault();
         event.stopPropagation();
-        var rect = root.getBoundingClientRect();
-        drag = {
-          pointerId: event.pointerId,
-          startY: event.clientY,
-          startHeight: rect.height,
-          edge: handle.classList.contains('tsw-resize-top') ? 'top' :
-                handle.classList.contains('tsw-resize-bottom') ? 'bottom' : 'side'
-        };
-        resizeActive = true;
-        try { handle.setPointerCapture(event.pointerId); } catch (e) {}
+        var direction = button.classList.contains('tsw-arrow-up') ? 'up' :
+          button.classList.contains('tsw-arrow-down') ? 'down' :
+          button.classList.contains('tsw-arrow-left') ? 'left' : 'right';
+        changePanelSize(direction);
       });
-      handle.addEventListener('pointermove', function (event) {
-        if (!drag || event.pointerId !== drag.pointerId) return;
-        event.preventDefault();
-        var delta = event.clientY - drag.startY;
-        var change = drag.edge === 'top' ? -delta : delta;
-        var minHeight = Math.round(window.innerHeight * 0.35);
-        var maxHeight = Math.max(minHeight, window.innerHeight - 12);
-        var nextHeight = Math.max(minHeight, Math.min(maxHeight, drag.startHeight + change));
-        root.style.height = nextHeight + 'px';
-        root.style.maxHeight = maxHeight + 'px';
-      });
-      function endHandleDrag(event) {
-        if (!drag || (event && event.pointerId !== drag.pointerId)) return;
-        drag = null;
-        resizeActive = false;
-      }
-      handle.addEventListener('pointerup', endHandleDrag);
-      handle.addEventListener('pointercancel', endHandleDrag);
-      handle.addEventListener('lostpointercapture', endHandleDrag);
     });
+    root.addEventListener('pointerdown', function (event) {
+      if (event.target.closest && event.target.closest('.tsw-resize-pad')) return;
+      if (event.target.closest && event.target.closest('button,a,input,textarea,select')) return;
+      if (root.classList.contains('tsw-resize-ready')) {
+        closeResizePad();
+        return;
+      }
+      if (event.target.closest && event.target.closest('.tsw-body')) {
+        root.classList.add('tsw-resize-ready');
+      }
+    });
+    document.addEventListener('pointerdown', function (event) {
+      if (!root.classList.contains('tsw-resize-ready')) return;
+      if (resizePad.contains(event.target)) return;
+      closeResizePad();
+    }, true);
+
     root.querySelector('#tsw-stop').onclick = stop;
     root.querySelectorAll('.tsw-layout-btn').forEach(function (button) {
       button.onclick = function () {
