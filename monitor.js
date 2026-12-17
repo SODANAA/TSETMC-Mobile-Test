@@ -67,7 +67,7 @@
       '#tsw-mobile-panel .tsw-brand{grid-column:1;justify-self:start;display:flex;width:76px;max-width:100%;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1;pointer-events:none}' +
       '#tsw-mobile-panel .tsw-brand img{display:block;width:76px;max-width:100%;height:25px;object-fit:contain}' +
       '#tsw-mobile-panel .tsw-brand-subtitle{color:#E2C46E;font-size:7px;font-weight:700;letter-spacing:.1px;white-space:nowrap;direction:ltr;line-height:1.2}' +
-      '#tsw-mobile-panel .tsw-head-title{grid-column:2;position:static;justify-self:center;transform:none;display:block;max-width:100%;padding:5px 10px;background:#29251d;color:#D9A441;border:1px solid #D9A441;border-radius:8px;box-shadow:0 0 5px #D9A44133;font-size:14px;line-height:1.35;white-space:normal;text-align:center;font-weight:800;pointer-events:none}' +
+      '#tsw-mobile-panel .tsw-head-title{grid-column:2;position:static;justify-self:center;transform:none;display:block;max-width:100%;padding:5px 10px;background:#29251d;color:#E8D6A0;border:1px solid #D9A441;border-radius:8px;box-shadow:0 0 5px #D9A44133;font-size:14px;line-height:1.35;white-space:normal;text-align:center;font-weight:800;pointer-events:none}' +
       '#tsw-mobile-panel .tsw-head-actions{grid-column:3;justify-self:end;display:flex;align-items:center;flex:0 0 auto}' +
       '#tsw-mobile-panel .tsw-head-actions{gap:4px;flex-wrap:nowrap}' +
       '#tsw-mobile-panel .tsw-layout-btn{font-size:11px!important;padding:4px 6px!important;white-space:nowrap;opacity:.72;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:none;cursor:pointer;user-select:none;-webkit-user-select:none}' +
@@ -109,7 +109,7 @@
       '@media(max-width:380px){#tsw-mobile-panel .tsw-resize-pad{grid-template-columns:70px 70px 118px;column-gap:12px;padding:16px}#tsw-mobile-panel .tsw-arrow{width:70px;height:70px}#tsw-mobile-panel .tsw-side-tools{min-width:118px;padding-left:11px}#tsw-mobile-panel .tsw-side-tools button{min-width:118px;min-height:90px;padding:13px 10px;font-size:22.5px}}' +
       '</style>' +
       '<div class="tsw-head"><div class="tsw-brand"><img src="https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216" alt="SODANA"><span class="tsw-brand-subtitle">Iranian Stock Market Filter Management Software</span></div><span class="tsw-head-title">خروجی زنده پایش فیلترها</span><span class="tsw-head-actions"><button class="tsw-layout-btn is-active" id="tsw-layout-vertical" data-layout="vertical" type="button" aria-pressed="true">عمودی</button><button class="tsw-layout-btn" id="tsw-layout-horizontal" data-layout="horizontal" type="button" aria-pressed="false">افقی</button><button id="tsw-stop" type="button">توقف</button></span></div>' +
-      '<div class="tsw-body"><div id="tsw-status">آماده‌سازی...</div><div id="tsw-results"></div><div id="tsw-events"></div></div>';
+      '<div class="tsw-body"><div id="tsw-results"></div><div id="tsw-status">آماده‌سازی...</div><div id="tsw-events"></div></div>';
     document.documentElement.appendChild(root);
     root.classList.add('tsw-layout-vertical');
 
@@ -183,9 +183,9 @@
         suppressNextDocumentClick = true;
         root.classList.add('tsw-resize-ready');
         resizePad.style.display = 'grid';
-      }, 250);
+      }, 150);
     });
-    ['pointerup','pointercancel','pointerleave'].forEach(function (type) {
+    ['pointerup','pointercancel'].forEach(function (type) {
       root.addEventListener(type, cancelHold);
     });
     root.addEventListener('contextmenu', function (event) {
