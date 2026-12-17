@@ -82,8 +82,8 @@
       '#tsw-mobile-panel.tsw-layout-vertical .tsw-filter-card.tsw-no-output{display:none}' +
       '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-card.tsw-no-output{display:flex}' +
       '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-card{display:flex;flex-direction:row;align-items:stretch;width:100%;max-width:none;min-height:59px;overflow:hidden;border-radius:8px}' +
-      '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-head{flex:0 0 176px;min-width:0;display:flex;align-items:center;justify-content:center;padding:5px;border:0;border-left:1px solid #9E8547;border-radius:0;background:#292929}' +
-      '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-heading{font-size:21.84px;line-height:1.35}' +
+      '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-head{flex:0 0 var(--tsw-filter-name-width,176px);min-width:0;display:flex;align-items:center;justify-content:center;padding:5px;border:0;border-left:1px solid #9E8547;border-radius:0;background:#292929}' +
+      '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-heading{font-size:21.84px;line-height:1.35;white-space:nowrap;overflow-wrap:normal;flex:0 0 auto}' +
       '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-detail{display:none}' +
       '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-chips{display:flex;flex:1;min-width:0;align-items:center;gap:5px;padding:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;-webkit-overflow-scrolling:touch}' +
       '#tsw-mobile-panel.tsw-layout-horizontal .tsw-symbol{flex:0 0 auto;width:auto;min-width:59px;min-height:37px;padding:4px 8px;border-radius:8px;font-size:21.84px;white-space:nowrap}' +
@@ -695,7 +695,19 @@
     return { valid: false, emptyCandidate: emptyCandidate, rows: new Map(),
       reason: "ردیف معتبر دیده‌بان پیدا نشد یا جدول هنوز به‌روزرسانی نشده است" + diagnostic };
   }
-    function getFilterCard(f) {
+    function updateHorizontalFilterNameWidth() {
+    var canvas = document.createElement('canvas');
+    var context = canvas.getContext('2d');
+    if (!context) return;
+    context.font = '800 21.84px Tahoma,Arial,sans-serif';
+    var maxWidth = 0;
+    filters.forEach(function (filter) {
+      var width = context.measureText(String(filter.name || '')).width;
+      if (width > maxWidth) maxWidth = width;
+    });
+    ui.style.setProperty('--tsw-filter-name-width', Math.ceil(maxWidth + 24) + 'px');
+  }
+  function getFilterCard(f) {
     var host=ui.querySelector("#tsw-results"); if(!host) return null;
     var key=String(f.id || f.name);
     var card=Array.from(host.children).find(function(x){return x.getAttribute("data-filter-key")===key;});
@@ -725,6 +737,7 @@
     var detail=card.querySelector(".tsw-filter-detail");
     var chips=card.querySelector(".tsw-filter-chips");
     heading.textContent=f.name;
+    updateHorizontalFilterNameWidth();
     card.classList.toggle('tsw-no-output', snap.rows.size === 0);
     detail.textContent=snap.rows.size+" نماد در خروجی";
     chips.replaceChildren();
