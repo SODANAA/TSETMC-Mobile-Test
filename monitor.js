@@ -104,10 +104,10 @@
       '#tsw-mobile-panel .tsw-arrow:active{background:#FFE08A;transform:scale(.94)}' +
       '#tsw-mobile-panel .tsw-arrow-label{grid-column:1/3;color:#F4E7C2;text-align:center;font:bold 12px Tahoma,Arial,sans-serif;margin:2px 0}' +
       '#tsw-mobile-panel .tsw-side-tools{grid-column:3;grid-row:1/5;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:0;padding:0 0 0 12px;border-left:1px solid #C5A65A;min-width:78px}' +
-      '#tsw-mobile-panel .tsw-side-tools button{min-width:64px;min-height:52px;padding:6px 5px;margin:0;border:0;border-bottom:1px solid #8D743E;border-radius:0;background:transparent;color:#F4E7C2;font:bold 11px Tahoma,Arial,sans-serif;white-space:nowrap;cursor:pointer}' +
+      '#tsw-mobile-panel .tsw-side-tools button{min-width:64px;min-height:52px;padding:6px 5px;margin:0;border:0;border-bottom:1px solid #8D743E;border-radius:0;background:transparent;color:#F4E7C2;font:bold 16.5px Tahoma,Arial,sans-serif;white-space:nowrap;cursor:pointer}' +
       '#tsw-mobile-panel .tsw-side-tools button:last-child{border-bottom:0}' +
       '#tsw-mobile-panel .tsw-side-tools button.is-active{background:#E8D6A0;color:#302719}' +
-      '@media(max-width:380px){#tsw-mobile-panel .tsw-resize-pad{grid-template-columns:54px 54px 70px;column-gap:9px;padding:12px}#tsw-mobile-panel .tsw-arrow{width:54px;height:54px}#tsw-mobile-panel .tsw-side-tools{min-width:70px;padding-left:8px}#tsw-mobile-panel .tsw-side-tools button{min-width:60px;font-size:10px}}' +
+      '@media(max-width:380px){#tsw-mobile-panel .tsw-resize-pad{grid-template-columns:54px 54px 70px;column-gap:9px;padding:12px}#tsw-mobile-panel .tsw-arrow{width:54px;height:54px}#tsw-mobile-panel .tsw-side-tools{min-width:70px;padding-left:8px}#tsw-mobile-panel .tsw-side-tools button{min-width:60px;font-size:15px}}' +
       '</style>' +
       '<div class="tsw-head"><div class="tsw-brand"><img src="https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216" alt="SODANA"><span class="tsw-brand-subtitle">Iranian Stock Market Filter Management Software</span></div><span class="tsw-head-title">خروجی زنده پایش فیلترها</span><span class="tsw-head-actions"><button class="tsw-layout-btn is-active" id="tsw-layout-vertical" data-layout="vertical" type="button" aria-pressed="true">عمودی</button><button class="tsw-layout-btn" id="tsw-layout-horizontal" data-layout="horizontal" type="button" aria-pressed="false">افقی</button><button id="tsw-stop" type="button">توقف</button></span></div>' +
       '<div class="tsw-body"><div id="tsw-status">آماده‌سازی...</div><div id="tsw-results"></div><div id="tsw-events"></div></div>';
@@ -168,18 +168,42 @@
         });
       });
     });
-    var openedOnThisClick = false;
-    root.addEventListener('click', function (event) {
+    // Show resize controls only after a deliberate long press; a normal click outside the pad dismisses them.
+    var holdTimer = null, holdTriggered = false, suppressNextDocumentClick = false;
+    function cancelHold() {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    }
+    root.addEventListener('pointerdown', function (event) {
       if (resizePad.contains(event.target)) return;
       if (event.target.closest && event.target.closest('button,a,input,textarea,select')) return;
-      if (!root.classList.contains('tsw-resize-ready')) {
+      cancelHold();
+      holdTriggered = false;
+      holdTimer = setTimeout(function () {
+        holdTimer = null;
+        holdTriggered = true;
+        suppressNextDocumentClick = true;
         root.classList.add('tsw-resize-ready');
         resizePad.style.display = 'grid';
-        openedOnThisClick = true;
-      }
+      }, 500);
     });
+    ['pointerup','pointercancel','pointerleave'].forEach(function (type) {
+      root.addEventListener(type, cancelHold);
+    });
+    root.addEventListener('contextmenu', function (event) {
+      if (holdTriggered) event.preventDefault();
+    });
+    root.addEventListener('click', function (event) {
+      if (holdTriggered) {
+        event.preventDefault();
+        event.stopPropagation();
+        holdTriggered = false;
+      }
+    }, true);
     document.addEventListener('click', function (event) {
-      if (openedOnThisClick) { openedOnThisClick = false; return; }
+      if (suppressNextDocumentClick) {
+        suppressNextDocumentClick = false;
+        return;
+      }
       if (!root.classList.contains('tsw-resize-ready')) return;
       if (!resizePad.contains(event.target)) closeResizePad();
     });
