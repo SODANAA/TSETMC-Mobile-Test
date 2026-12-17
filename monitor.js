@@ -70,7 +70,7 @@
       '#tsw-mobile-panel .tsw-head-title{grid-column:2;position:static;justify-self:center;transform:none;display:block;padding:0;background:transparent;color:#E4C56D;border:0;border-radius:0;box-shadow:none;font-size:14px;line-height:1.3;white-space:nowrap;text-align:center;font-weight:800;pointer-events:none}' +
       '#tsw-mobile-panel .tsw-head-actions{grid-column:3;justify-self:end;display:flex;align-items:center;flex:0 0 auto}' +
       '#tsw-mobile-panel .tsw-head-actions{gap:4px;flex-wrap:nowrap}' +
-      '#tsw-mobile-panel .tsw-layout-btn{font-size:11px!important;padding:4px 6px!important;white-space:nowrap;opacity:.72}' +
+      '#tsw-mobile-panel .tsw-layout-btn{font-size:11px!important;padding:4px 6px!important;white-space:nowrap;opacity:.72;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:none;cursor:pointer;user-select:none;-webkit-user-select:none}' +
       '#tsw-mobile-panel .tsw-layout-btn.is-active{opacity:1;background:#E8D6A0!important;color:#302719!important;border-color:#E8D6A0!important}' +
       '#tsw-mobile-panel .tsw-head button{cursor:pointer;touch-action:auto;color:#F4E7C2;background:#3b3423;border:1px solid #B99B50;border-radius:6px;padding:3px 8px;margin:0;width:auto;font:inherit;font-weight:bold}' +
       '@media(max-width:380px){#tsw-mobile-panel .tsw-head{gap:4px;padding:7px 6px;min-height:45px}#tsw-mobile-panel .tsw-brand{width:58px}#tsw-mobile-panel .tsw-brand img{width:58px;height:20px}#tsw-mobile-panel .tsw-brand-subtitle{font-size:5.5px;letter-spacing:0}#tsw-mobile-panel .tsw-head-title{font-size:9px;padding:4px 5px}#tsw-mobile-panel .tsw-head button{font-size:10px;padding:3px 4px}#tsw-mobile-panel .tsw-layout-btn{font-size:9px!important;padding:3px 4px!important}}' +
@@ -211,7 +211,8 @@
 
     root.querySelector('#tsw-stop').onclick = stop;
     root.querySelectorAll('.tsw-layout-btn').forEach(function (button) {
-      button.onclick = function () {
+      button.addEventListener('pointerdown', function (event) {
+        if (event.pointerType === 'touch') event.preventDefault();
         var mode = button.getAttribute('data-layout');
         if (mode !== 'horizontal') mode = 'vertical';
         root.classList.toggle('tsw-layout-horizontal', mode === 'horizontal');
@@ -221,7 +222,8 @@
           item.classList.toggle('is-active', active);
           item.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
-      };
+      }, {passive:false});
+      button.onclick = function (event) { event.preventDefault(); };
     });
     return root;
   }
