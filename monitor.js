@@ -98,11 +98,76 @@
       '#tsw-mobile-panel .tsw-symbol:hover{background:#3a3323;border-color:#F2D27A}' +
       '#tsw-mobile-panel #tsw-events{padding:0 2px;color:#E8D6A0;font-size:14px}' +
       '#tsw-mobile-panel #tsw-events>div{padding:5px;border-top:1px solid #48433a}' +
+      '#tsw-mobile-panel .tsw-resize-handle{position:absolute;z-index:20;width:16px;height:16px;border:2px solid #FFE28A;border-radius:50%;background:#D9A441;box-shadow:0 0 0 3px #D9A44155,0 0 14px 5px #FFD76A;opacity:0;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .15s,box-shadow .15s}' +
+      '#tsw-mobile-panel.tsw-resize-ready .tsw-resize-handle{opacity:1;pointer-events:auto;box-shadow:0 0 0 4px #D9A44166,0 0 18px 7px #FFD76A}' +
+      '#tsw-mobile-panel .tsw-resize-top{top:0;left:50%}#tsw-mobile-panel .tsw-resize-bottom{bottom:0;left:50%;transform:translate(-50%,50%)}#tsw-mobile-panel .tsw-resize-left{left:0;top:50%}#tsw-mobile-panel .tsw-resize-right{right:0;top:50%;transform:translate(50%,-50%)}' +
       '</style>' +
       '<div class="tsw-head"><div class="tsw-brand"><img src="https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216" alt="SODANA"><span class="tsw-brand-subtitle">Iranian Stock Market Filter Management Software</span></div><span class="tsw-head-title">خروجی زنده پایش فیلترها</span><span class="tsw-head-actions"><button class="tsw-layout-btn is-active" id="tsw-layout-vertical" data-layout="vertical" type="button" aria-pressed="true">عمودی</button><button class="tsw-layout-btn" id="tsw-layout-horizontal" data-layout="horizontal" type="button" aria-pressed="false">افقی</button><button id="tsw-stop" type="button">توقف</button></span></div>' +
       '<div class="tsw-body"><div id="tsw-status">آماده‌سازی...</div><div id="tsw-results"></div><div id="tsw-events"></div></div>';
+    ['top','bottom','left','right'].forEach(function (side) {
+      var handle = document.createElement('span');
+      handle.className = 'tsw-resize-handle tsw-resize-' + side;
+      handle.setAttribute('aria-hidden', 'true');
+      root.appendChild(handle);
+    });
     document.documentElement.appendChild(root);
     root.classList.add('tsw-layout-vertical');
+
+    // A long press reveals four glowing edge handles. Dragging vertically
+    // changes only this session's panel height; every fresh start is 83vh.
+    var resizePressTimer = null, resizeHideTimer = null, resizeActive = false;
+    var resizePointerId = null, resizeStartY = 0, resizeStartHeight = 0;
+    var resizePress = null;
+    function hideResizeHandles() {
+      if (!resizeActive) root.classList.remove('tsw-resize-ready');
+    }
+    function cancelResizePress() {
+      if (resizePressTimer) clearTimeout(resizePressTimer);
+      resizePressTimer = null;
+      resizePress = null;
+    }
+    root.addEventListener('pointerdown', function (event) {
+      if (event.button !== undefined && event.button !== 0) return;
+      if (event.target.closest && event.target.closest('button,a,input,textarea,select,.tsw-resize-handle')) return;
+      cancelResizePress();
+      if (resizeHideTimer) clearTimeout(resizeHideTimer);
+      resizePointerId = event.pointerId;
+      resizePress = { x: event.clientX, y: event.clientY };
+      resizePressTimer = setTimeout(function () {
+        if (!resizePress) return;
+        resizeActive = true;
+        resizeStartY = resizePress.y;
+        resizeStartHeight = root.getBoundingClientRect().height;
+        root.classList.add('tsw-resize-ready');
+      }, 550);
+    });
+    window.addEventListener('pointermove', function (event) {
+      if (resizePress && !resizeActive && event.pointerId === resizePointerId) {
+        if (Math.abs(event.clientX - resizePress.x) > 12 || Math.abs(event.clientY - resizePress.y) > 12) cancelResizePress();
+      }
+      if (!resizeActive || event.pointerId !== resizePointerId) return;
+      if (event.cancelable) event.preventDefault();
+      var nextHeight = resizeStartHeight + (resizeStartY - event.clientY);
+      var minHeight = Math.round(window.innerHeight * 0.35);
+      var maxHeight = Math.max(minHeight, window.innerHeight - 12);
+      nextHeight = Math.max(minHeight, Math.min(maxHeight, nextHeight));
+      root.style.height = nextHeight + 'px';
+      root.style.maxHeight = maxHeight + 'px';
+    }, { passive: false });
+    function finishResize(event) {
+      if (event && resizePointerId !== null && event.pointerId !== undefined && event.pointerId !== resizePointerId) return;
+      cancelResizePress();
+      if (resizeActive) {
+        resizeActive = false;
+        resizePointerId = null;
+        if (resizeHideTimer) clearTimeout(resizeHideTimer);
+        resizeHideTimer = setTimeout(hideResizeHandles, 1100);
+      } else {
+        resizePointerId = null;
+      }
+    }
+    window.addEventListener('pointerup', finishResize);
+    window.addEventListener('pointercancel', finishResize);
     root.querySelector('#tsw-stop').onclick = stop;
     root.querySelectorAll('.tsw-layout-btn').forEach(function (button) {
       button.onclick = function () {
