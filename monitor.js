@@ -98,8 +98,8 @@
       '#tsw-mobile-panel .tsw-symbol:hover{background:#3a3323;border-color:#F2D27A}' +
       '#tsw-mobile-panel #tsw-events{padding:0 2px;color:#E8D6A0;font-size:14px}' +
       '#tsw-mobile-panel #tsw-events>div{padding:5px;border-top:1px solid #48433a}' +
-      '#tsw-mobile-panel .tsw-resize-pad{position:absolute;z-index:2147483000;top:59px;left:50%;transform:translateX(-50%);display:none;grid-template-columns:42px 42px 42px;grid-template-rows:42px 42px 42px;gap:5px;align-items:center;justify-items:center;padding:8px;border:2px solid #FFF0B8;border-radius:14px;background:#242019f2;box-shadow:0 0 0 4px #D9A44166,0 0 22px 8px #FFD76A;direction:ltr}' +
-      '#tsw-mobile-panel.tsw-resize-ready .tsw-resize-pad{display:grid}' +
+      '#tsw-mobile-panel .tsw-resize-pad{visibility:visible;opacity:1;position:absolute;z-index:2147483000;top:59px;left:50%;transform:translateX(-50%);display:none;grid-template-columns:42px 42px 42px;grid-template-rows:42px 42px 42px;gap:5px;align-items:center;justify-items:center;padding:8px;border:2px solid #FFF0B8;border-radius:14px;background:#242019f2;box-shadow:0 0 0 4px #D9A44166,0 0 22px 8px #FFD76A;direction:ltr}' +
+      '#tsw-mobile-panel.tsw-resize-ready .tsw-resize-pad{display:grid!important;visibility:visible!important;opacity:1!important}' +
       '#tsw-mobile-panel .tsw-arrow{display:flex;align-items:center;justify-content:center;width:42px;height:42px;margin:0;padding:0;border:1px solid #FFF0B8;border-radius:10px;background:#D9A441;color:#241b0b;font:900 25px/1 Tahoma,Arial,sans-serif;box-shadow:0 2px 8px #0009;cursor:pointer;touch-action:manipulation}' +
       '#tsw-mobile-panel .tsw-arrow:active{background:#FFE08A;transform:scale(.94)}' +
       '#tsw-mobile-panel .tsw-arrow-up{grid-column:2;grid-row:1}#tsw-mobile-panel .tsw-arrow-left{grid-column:1;grid-row:2}#tsw-mobile-panel .tsw-arrow-right{grid-column:3;grid-row:2}#tsw-mobile-panel .tsw-arrow-down{grid-column:2;grid-row:3}' +
@@ -149,20 +149,19 @@
         changePanelSize(direction);
       });
     });
-    root.addEventListener('pointerdown', function (event) {
-      if (event.target.closest && event.target.closest('.tsw-resize-pad')) return;
+    // Use click (not pointerdown) for reliable activation across mobile Safari versions.
+    root.addEventListener('click', function (event) {
+      if (resizePad.contains(event.target)) return;
       if (event.target.closest && event.target.closest('button,a,input,textarea,select')) return;
       if (root.classList.contains('tsw-resize-ready')) {
         closeResizePad();
-        return;
-      }
-      if (event.target.closest && event.target.closest('.tsw-body')) {
+      } else {
         root.classList.add('tsw-resize-ready');
       }
     });
-    document.addEventListener('pointerdown', function (event) {
+    document.addEventListener('click', function (event) {
       if (!root.classList.contains('tsw-resize-ready')) return;
-      if (resizePad.contains(event.target)) return;
+      if (root.contains(event.target)) return;
       closeResizePad();
     }, true);
 
