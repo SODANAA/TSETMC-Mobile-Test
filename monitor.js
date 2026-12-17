@@ -98,9 +98,9 @@
       '#tsw-mobile-panel .tsw-symbol:hover{background:#3a3323;border-color:#F2D27A}' +
       '#tsw-mobile-panel #tsw-events{padding:0 2px;color:#E8D6A0;font-size:14px}' +
       '#tsw-mobile-panel #tsw-events>div{padding:5px;border-top:1px solid #48433a}' +
-      '#tsw-mobile-panel .tsw-resize-handle{position:absolute;z-index:20;width:16px;height:16px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;border:2px solid #FFE28A;border-radius:50%;background:#D9A441;box-shadow:0 0 0 3px #D9A44155,0 0 14px 5px #FFD76A;opacity:0;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .15s,box-shadow .15s}' +
+      '#tsw-mobile-panel .tsw-resize-handle{position:absolute;z-index:2147483000;width:28px;height:28px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:ns-resize;border:3px solid #FFF0B8;border-radius:50%;background:#D9A441;box-shadow:0 0 0 4px #D9A44166,0 0 20px 8px #FFD76A;opacity:0;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .15s,box-shadow .15s}' +
       '#tsw-mobile-panel.tsw-resize-ready .tsw-resize-handle{opacity:1;pointer-events:auto;box-shadow:0 0 0 4px #D9A44166,0 0 18px 7px #FFD76A}' +
-      '#tsw-mobile-panel .tsw-resize-top{top:8px;left:50%}#tsw-mobile-panel .tsw-resize-bottom{bottom:8px;left:50%}#tsw-mobile-panel .tsw-resize-left{left:8px;top:50%}#tsw-mobile-panel .tsw-resize-right{right:8px;top:50%}' +
+      '#tsw-mobile-panel .tsw-resize-top{top:16px;left:50%}#tsw-mobile-panel .tsw-resize-bottom{bottom:16px;left:50%}#tsw-mobile-panel .tsw-resize-left{left:16px;top:50%}#tsw-mobile-panel .tsw-resize-right{right:16px;top:50%;transform:translate(50%,-50%)}' +
       '</style>' +
       '<div class="tsw-head"><div class="tsw-brand"><img src="https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216" alt="SODANA"><span class="tsw-brand-subtitle">Iranian Stock Market Filter Management Software</span></div><span class="tsw-head-title">خروجی زنده پایش فیلترها</span><span class="tsw-head-actions"><button class="tsw-layout-btn is-active" id="tsw-layout-vertical" data-layout="vertical" type="button" aria-pressed="true">عمودی</button><button class="tsw-layout-btn" id="tsw-layout-horizontal" data-layout="horizontal" type="button" aria-pressed="false">افقی</button><button id="tsw-stop" type="button">توقف</button></span></div>' +
       '<div class="tsw-body"><div id="tsw-status">آماده‌سازی...</div><div id="tsw-results"></div><div id="tsw-events"></div></div>';
@@ -113,41 +113,27 @@
     document.documentElement.appendChild(root);
     root.classList.add('tsw-layout-vertical');
 
-    // A long press reveals four glowing edge handles. Dragging vertically
-    // changes only this session's panel height; every fresh start is 83vh.
-    var resizePressTimer = null, resizeHideTimer = null, resizeActive = false;
-    var resizePointerId = null, resizeStartY = 0, resizeStartHeight = 0;
-    var resizePress = null;
-    function hideResizeHandles() {
-      if (!resizeActive) root.classList.remove('tsw-resize-ready');
-    }
+    // Long-press the panel body to reveal persistent resize handles.
+    // Handles own their pointer stream so touch dragging works reliably on mobile Safari.
+    var resizePressTimer = null, resizeActive = false;
+    var resizePressPointerId = null, resizePress = null;
     function cancelResizePress() {
       if (resizePressTimer) clearTimeout(resizePressTimer);
       resizePressTimer = null;
       resizePress = null;
     }
     root.addEventListener('pointerdown', function (event) {
+      var target = event.target;
+      var handle = target && target.closest ? target.closest('.tsw-resize-handle') : null;
+      if (handle) return;
       if (event.button !== undefined && event.button !== 0) return;
-      var handle = event.target.closest && event.target.closest('.tsw-resize-handle');
-      if (handle && root.classList.contains('tsw-resize-ready')) {
-        cancelResizePress();
-        if (resizeHideTimer) clearTimeout(resizeHideTimer);
-        resizeActive = true;
-        resizePointerId = event.pointerId;
-        resizeStartY = event.clientY;
-        resizeStartHeight = root.getBoundingClientRect().height;
-        if (event.cancelable) event.preventDefault();
-        return;
-      }
-      if (event.target.closest && event.target.closest('button,a,input,textarea,select')) return;
-      if (root.classList.contains('tsw-resize-ready')) {
-        cancelResizePress();
-        root.classList.remove('tsw-resize-ready');
-        if (resizeHideTimer) clearTimeout(resizeHideTimer);
-        return;
-      }
+      if (target && target.closest && target.closest('button,a,input,textarea,select')) return;
       cancelResizePress();
-      resizePointerId = event.pointerId;
+      if (root.classList.contains('tsw-resize-ready')) {
+        root.classList.remove('tsw-resize-ready');
+        return;
+      }
+      resizePressPointerId = event.pointerId;
       resizePress = { x: event.clientX, y: event.clientY };
       resizePressTimer = setTimeout(function () {
         if (!resizePress) return;
@@ -156,32 +142,58 @@
       }, 550);
     });
     window.addEventListener('pointermove', function (event) {
-      if (resizePress && event.pointerId === resizePointerId) {
-        if (Math.abs(event.clientX - resizePress.x) > 12 || Math.abs(event.clientY - resizePress.y) > 12) cancelResizePress();
+      if (resizePress && event.pointerId === resizePressPointerId &&
+          (Math.abs(event.clientX - resizePress.x) > 14 || Math.abs(event.clientY - resizePress.y) > 14)) {
+        cancelResizePress();
       }
-      if (!resizeActive || event.pointerId !== resizePointerId) return;
-      if (event.cancelable) event.preventDefault();
-      var nextHeight = resizeStartHeight + (resizeStartY - event.clientY);
-      var minHeight = Math.round(window.innerHeight * 0.35);
-      var maxHeight = Math.max(minHeight, window.innerHeight - 12);
-      nextHeight = Math.max(minHeight, Math.min(maxHeight, nextHeight));
-      root.style.height = nextHeight + 'px';
-      root.style.maxHeight = maxHeight + 'px';
-    }, { passive: false });
-    function finishResize(event) {
-      if (event && resizePointerId !== null && event.pointerId !== undefined && event.pointerId !== resizePointerId) return;
+    }, { passive: true });
+    function endPanelPress(event) {
+      if (event && resizePressPointerId !== null && event.pointerId !== resizePressPointerId) return;
       cancelResizePress();
-      if (resizeActive) {
-        resizeActive = false;
-        resizePointerId = null;
-        if (resizeHideTimer) clearTimeout(resizeHideTimer);
-        resizeHideTimer = setTimeout(hideResizeHandles, 1100);
-      } else {
-        resizePointerId = null;
-      }
+      resizePressPointerId = null;
     }
-    window.addEventListener('pointerup', finishResize);
-    window.addEventListener('pointercancel', finishResize);
+    window.addEventListener('pointerup', endPanelPress);
+    window.addEventListener('pointercancel', endPanelPress);
+
+    root.querySelectorAll('.tsw-resize-handle').forEach(function (handle) {
+      var drag = null;
+      handle.addEventListener('pointerdown', function (event) {
+        if (!root.classList.contains('tsw-resize-ready')) return;
+        if (event.button !== undefined && event.button !== 0) return;
+        cancelResizePress();
+        event.preventDefault();
+        event.stopPropagation();
+        var rect = root.getBoundingClientRect();
+        drag = {
+          pointerId: event.pointerId,
+          startY: event.clientY,
+          startHeight: rect.height,
+          edge: handle.classList.contains('tsw-resize-top') ? 'top' :
+                handle.classList.contains('tsw-resize-bottom') ? 'bottom' : 'side'
+        };
+        resizeActive = true;
+        try { handle.setPointerCapture(event.pointerId); } catch (e) {}
+      });
+      handle.addEventListener('pointermove', function (event) {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        event.preventDefault();
+        var delta = event.clientY - drag.startY;
+        var change = drag.edge === 'top' ? -delta : delta;
+        var minHeight = Math.round(window.innerHeight * 0.35);
+        var maxHeight = Math.max(minHeight, window.innerHeight - 12);
+        var nextHeight = Math.max(minHeight, Math.min(maxHeight, drag.startHeight + change));
+        root.style.height = nextHeight + 'px';
+        root.style.maxHeight = maxHeight + 'px';
+      });
+      function endHandleDrag(event) {
+        if (!drag || (event && event.pointerId !== drag.pointerId)) return;
+        drag = null;
+        resizeActive = false;
+      }
+      handle.addEventListener('pointerup', endHandleDrag);
+      handle.addEventListener('pointercancel', endHandleDrag);
+      handle.addEventListener('lostpointercapture', endHandleDrag);
+    });
     root.querySelector('#tsw-stop').onclick = stop;
     root.querySelectorAll('.tsw-layout-btn').forEach(function (button) {
       button.onclick = function () {
