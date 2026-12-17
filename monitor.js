@@ -199,14 +199,14 @@
         holdTriggered = false;
       }
     }, true);
-    document.addEventListener('click', function (event) {
-      if (suppressNextDocumentClick) {
-        suppressNextDocumentClick = false;
-        return;
-      }
+    // Dismiss only on a real pointer press outside the controls. A document-level
+    // click can be synthesized or delayed by mobile browsers and may hide the pad
+    // even when the user did not intentionally tap outside it.
+    document.addEventListener('pointerdown', function (event) {
+      if (!event.isTrusted) return;
       if (!root.classList.contains('tsw-resize-ready')) return;
       if (!resizePad.contains(event.target)) closeResizePad();
-    });
+    }, true);
 
     root.querySelector('#tsw-stop').onclick = stop;
     root.querySelectorAll('.tsw-layout-btn').forEach(function (button) {
