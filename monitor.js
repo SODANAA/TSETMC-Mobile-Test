@@ -98,7 +98,7 @@
       '#tsw-mobile-panel .tsw-symbol:hover{background:#3a3323;border-color:#F2D27A}' +
       '#tsw-mobile-panel #tsw-events{padding:0 2px;color:#E8D6A0;font-size:14px}' +
       '#tsw-mobile-panel #tsw-events>div{padding:5px;border-top:1px solid #48433a}' +
-      '#tsw-mobile-panel .tsw-resize-handle{position:absolute;z-index:20;width:16px;height:16px;border:2px solid #FFE28A;border-radius:50%;background:#D9A441;box-shadow:0 0 0 3px #D9A44155,0 0 14px 5px #FFD76A;opacity:0;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .15s,box-shadow .15s}' +
+      '#tsw-mobile-panel .tsw-resize-handle{position:absolute;z-index:20;width:16px;height:16px;touch-action:none;cursor:ns-resize;border:2px solid #FFE28A;border-radius:50%;background:#D9A441;box-shadow:0 0 0 3px #D9A44155,0 0 14px 5px #FFD76A;opacity:0;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .15s,box-shadow .15s}' +
       '#tsw-mobile-panel.tsw-resize-ready .tsw-resize-handle{opacity:1;pointer-events:auto;box-shadow:0 0 0 4px #D9A44166,0 0 18px 7px #FFD76A}' +
       '#tsw-mobile-panel .tsw-resize-top{top:8px;left:50%}#tsw-mobile-panel .tsw-resize-bottom{bottom:8px;left:50%}#tsw-mobile-panel .tsw-resize-left{left:8px;top:50%}#tsw-mobile-panel .tsw-resize-right{right:8px;top:50%}' +
       '</style>' +
@@ -128,21 +128,35 @@
     }
     root.addEventListener('pointerdown', function (event) {
       if (event.button !== undefined && event.button !== 0) return;
-      if (event.target.closest && event.target.closest('button,a,input,textarea,select,.tsw-resize-handle')) return;
+      var handle = event.target.closest && event.target.closest('.tsw-resize-handle');
+      if (handle && root.classList.contains('tsw-resize-ready')) {
+        cancelResizePress();
+        if (resizeHideTimer) clearTimeout(resizeHideTimer);
+        resizeActive = true;
+        resizePointerId = event.pointerId;
+        resizeStartY = event.clientY;
+        resizeStartHeight = root.getBoundingClientRect().height;
+        if (event.cancelable) event.preventDefault();
+        return;
+      }
+      if (event.target.closest && event.target.closest('button,a,input,textarea,select')) return;
+      if (root.classList.contains('tsw-resize-ready')) {
+        cancelResizePress();
+        root.classList.remove('tsw-resize-ready');
+        if (resizeHideTimer) clearTimeout(resizeHideTimer);
+        return;
+      }
       cancelResizePress();
-      if (resizeHideTimer) clearTimeout(resizeHideTimer);
       resizePointerId = event.pointerId;
       resizePress = { x: event.clientX, y: event.clientY };
       resizePressTimer = setTimeout(function () {
         if (!resizePress) return;
-        resizeActive = true;
-        resizeStartY = resizePress.y;
-        resizeStartHeight = root.getBoundingClientRect().height;
         root.classList.add('tsw-resize-ready');
+        cancelResizePress();
       }, 550);
     });
     window.addEventListener('pointermove', function (event) {
-      if (resizePress && !resizeActive && event.pointerId === resizePointerId) {
+      if (resizePress && event.pointerId === resizePointerId) {
         if (Math.abs(event.clientX - resizePress.x) > 12 || Math.abs(event.clientY - resizePress.y) > 12) cancelResizePress();
       }
       if (!resizeActive || event.pointerId !== resizePointerId) return;
