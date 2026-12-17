@@ -98,9 +98,9 @@
       '#tsw-mobile-panel .tsw-symbol:hover{background:#3a3323;border-color:#F2D27A}' +
       '#tsw-mobile-panel #tsw-events{padding:0 2px;color:#E8D6A0;font-size:14px}' +
       '#tsw-mobile-panel #tsw-events>div{padding:5px;border-top:1px solid #48433a}' +
-      '#tsw-mobile-panel .tsw-resize-pad{visibility:visible;opacity:1;position:absolute;z-index:2147483000;top:59px;left:50%;transform:translateX(-50%);display:none;grid-template-columns:42px 42px 42px;grid-template-rows:42px 42px 42px;gap:5px;align-items:center;justify-items:center;padding:8px;border:2px solid #FFF0B8;border-radius:14px;background:#242019f2;box-shadow:0 0 0 4px #D9A44166,0 0 22px 8px #FFD76A;direction:ltr}' +
+      '#tsw-mobile-panel .tsw-resize-pad{visibility:visible;opacity:1;position:fixed;z-index:2147483647;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);display:none;grid-template-columns:56px 56px 56px;grid-template-rows:56px 56px 56px;gap:15px;align-items:center;justify-items:center;padding:16px;border:2px solid #FFF0B8;border-radius:18px;background:#242019f5;box-shadow:0 0 0 5px #D9A44177,0 0 30px 12px #FFD76A;direction:ltr}' +
       '#tsw-mobile-panel.tsw-resize-ready .tsw-resize-pad{display:grid!important;visibility:visible!important;opacity:1!important}' +
-      '#tsw-mobile-panel .tsw-arrow{display:flex;align-items:center;justify-content:center;width:42px;height:42px;margin:0;padding:0;border:1px solid #FFF0B8;border-radius:10px;background:#D9A441;color:#241b0b;font:900 25px/1 Tahoma,Arial,sans-serif;box-shadow:0 2px 8px #0009;cursor:pointer;touch-action:manipulation}' +
+      '#tsw-mobile-panel .tsw-arrow{display:flex;align-items:center;justify-content:center;width:56px;height:56px;margin:0;padding:0;border:1px solid #FFF0B8;border-radius:13px;background:#D9A441;color:#241b0b;font:900 31px/1 Tahoma,Arial,sans-serif;box-shadow:0 2px 8px #0009;cursor:pointer;touch-action:manipulation}' +
       '#tsw-mobile-panel .tsw-arrow:active{background:#FFE08A;transform:scale(.94)}' +
       '#tsw-mobile-panel .tsw-arrow-up{grid-column:2;grid-row:1}#tsw-mobile-panel .tsw-arrow-left{grid-column:1;grid-row:2}#tsw-mobile-panel .tsw-arrow-right{grid-column:3;grid-row:2}#tsw-mobile-panel .tsw-arrow-down{grid-column:2;grid-row:3}' +
       '</style>' +
@@ -121,7 +121,7 @@
       '<button type="button" class="tsw-arrow tsw-arrow-down" aria-label="کاهش ارتفاع">↓</button>';
     root.appendChild(resizePad);
 
-    function closeResizePad() { root.classList.remove('tsw-resize-ready'); }
+    function closeResizePad() { root.classList.remove('tsw-resize-ready'); resizePad.style.display = 'none'; }
     function changePanelSize(direction) {
       var rect = root.getBoundingClientRect();
       var step = 32;
@@ -153,11 +153,10 @@
     root.addEventListener('click', function (event) {
       if (resizePad.contains(event.target)) return;
       if (event.target.closest && event.target.closest('button,a,input,textarea,select')) return;
-      if (root.classList.contains('tsw-resize-ready')) {
-        closeResizePad();
-      } else {
-        root.classList.add('tsw-resize-ready');
-      }
+      // A tap anywhere on the panel reveals the centered controls.
+      // Keep them open until the user taps outside the panel.
+      root.classList.add('tsw-resize-ready');
+      resizePad.style.display = 'grid';
     });
     document.addEventListener('click', function (event) {
       if (!root.classList.contains('tsw-resize-ready')) return;
