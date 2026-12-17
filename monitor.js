@@ -87,8 +87,6 @@
       '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-detail{display:none}' +
       '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-chips{display:flex;flex:1;min-width:0;align-items:center;gap:5px;padding:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;-webkit-overflow-scrolling:touch}' +
       '#tsw-mobile-panel.tsw-layout-horizontal .tsw-symbol{flex:0 0 auto;width:auto;min-width:59px;min-height:37px;padding:4px 8px;border-radius:8px;font-size:21.84px;white-space:nowrap}' +
-      '@media(max-width:900px){#tsw-mobile-panel.tsw-layout-vertical #tsw-results{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
-      '@media(max-width:520px){#tsw-mobile-panel.tsw-layout-vertical #tsw-results{grid-template-columns:minmax(0,1fr)}}' +
       '#tsw-mobile-panel .tsw-filter-card{background:#353535;border:1px solid #B99B50;border-radius:10px;overflow:visible;flex:0 0 auto;min-width:0;height:fit-content;align-self:start;color:#F0F0F0;box-shadow:0 2px 8px #0006;padding:0}' +
       '#tsw-mobile-panel .tsw-filter-card:nth-child(odd),#tsw-mobile-panel .tsw-filter-card:nth-child(even){border-color:#B99B50}' +
       '#tsw-mobile-panel .tsw-filter-head{padding:7px 10px 6px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:bold;line-height:1.5;border-radius:9px 9px 0 0;background:linear-gradient(100deg,#252525,#3b3423);border-bottom:1px solid #9E8547}' +
@@ -721,7 +719,7 @@
       head.className="tsw-filter-head";
       var heading=document.createElement("div");
       heading.className="tsw-filter-heading";
-      heading.textContent=f.name;
+      heading.textContent=(filters.indexOf(f)+1)+". "+f.name;
       var detail=document.createElement("div");
       detail.className="tsw-filter-detail";
       detail.textContent="در انتظار اجرای فیلتر...";
@@ -738,7 +736,7 @@
     var heading=card.querySelector(".tsw-filter-heading");
     var detail=card.querySelector(".tsw-filter-detail");
     var chips=card.querySelector(".tsw-filter-chips");
-    heading.textContent=f.name;
+    heading.textContent=(filters.indexOf(f)+1)+". "+f.name;
     updateHorizontalFilterNameWidth();
     card.classList.toggle('tsw-no-output', snap.rows.size === 0);
     detail.textContent=snap.rows.size+" نماد در خروجی";
