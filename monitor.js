@@ -62,6 +62,7 @@
     root.innerHTML = '<style>' +
       '#tsw-mobile-panel{position:fixed;z-index:2147483647;left:6px;right:6px;bottom:6px;height:83vh;max-height:83vh;overflow:hidden;display:flex;flex-direction:column;background:#252525;color:#F0F0F0;border:1px solid #C5A65A;border-radius:13px;box-shadow:0 6px 26px #000b,0 0 0 1px #8e753b;padding:0;font:16px Tahoma,Arial,sans-serif;direction:rtl}' +
       '#tsw-mobile-panel *{box-sizing:border-box}' +
+      '#tsw-mobile-panel{touch-action:manipulation}' +
       '#tsw-mobile-panel .tsw-head{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);direction:rtl;align-items:center;gap:8px;min-height:51px;padding:9px 11px;background:linear-gradient(110deg,#171717,#353535);color:#E4C56D;font-weight:bold;flex:0 0 auto;border-bottom:1px solid #C5A65A}' +
       '#tsw-mobile-panel .tsw-brand{grid-column:1;justify-self:start;display:flex;width:76px;max-width:100%;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1;pointer-events:none}' +
       '#tsw-mobile-panel .tsw-brand img{display:block;width:76px;max-width:100%;height:25px;object-fit:contain}' +
@@ -98,16 +99,16 @@
       '#tsw-mobile-panel .tsw-symbol:hover{background:#3a3323;border-color:#F2D27A}' +
       '#tsw-mobile-panel #tsw-events{padding:0 2px;color:#E8D6A0;font-size:14px}' +
       '#tsw-mobile-panel #tsw-events>div{padding:5px;border-top:1px solid #48433a}' +
-      '#tsw-mobile-panel .tsw-resize-pad{visibility:visible;opacity:1;position:fixed;z-index:2147483647;top:56%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);display:none;grid-template-columns:83px 83px 101px;grid-template-rows:auto 83px auto 83px;column-gap:18px;row-gap:13px;align-items:center;justify-items:center;padding:21px;border:2px solid #FFF0B8;border-radius:18px;background:#242019f5;box-shadow:0 0 0 5px #D9A44177,0 0 30px 12px #FFD76A;direction:ltr}' +
+      '#tsw-mobile-panel .tsw-resize-pad{visibility:visible;opacity:1;position:fixed;z-index:2147483647;top:56%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);display:none;grid-template-columns:83px 83px 130px;grid-template-rows:auto 83px auto 83px;column-gap:18px;row-gap:13px;align-items:center;justify-items:center;padding:21px;border:2px solid #FFF0B8;border-radius:18px;background:#242019f5;box-shadow:0 0 0 5px #D9A44177,0 0 30px 12px #FFD76A;direction:ltr}' +
       '#tsw-mobile-panel.tsw-resize-ready .tsw-resize-pad{display:grid!important;visibility:visible!important;opacity:1!important}' +
       '#tsw-mobile-panel .tsw-arrow{display:flex;align-items:center;justify-content:center;width:83px;height:83px;margin:0;padding:0;border:1px solid #FFF0B8;border-radius:13px;background:#D9A441;color:#241b0b;font:900 32px/1 Tahoma,Arial,sans-serif;box-shadow:0 2px 8px #0009;cursor:pointer;touch-action:manipulation}' +
       '#tsw-mobile-panel .tsw-arrow:active{background:#FFE08A;transform:scale(.94)}' +
       '#tsw-mobile-panel .tsw-arrow-label{grid-column:1/3;color:#F4E7C2;text-align:center;font:bold 12px Tahoma,Arial,sans-serif;margin:2px 0}' +
-      '#tsw-mobile-panel .tsw-side-tools{grid-column:3;grid-row:1/5;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:0;padding:0 0 0 12px;border-left:1px solid #C5A65A;min-width:111px}' +
-      '#tsw-mobile-panel .tsw-side-tools button{min-width:110px;min-height:101px;padding:15px 11px;margin:0;border:0;border-bottom:1px solid #8D743E;border-radius:0;background:transparent;color:#F4E7C2;font:bold 24.75px Tahoma,Arial,sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation}' +
+      '#tsw-mobile-panel .tsw-side-tools{grid-column:3;grid-row:1/5;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:0;padding:0 0 0 12px;border-left:1px solid #C5A65A;min-width:130px}' +
+      '#tsw-mobile-panel .tsw-side-tools button{min-width:130px;min-height:101px;padding:15px 11px;margin:0;border:0;border-bottom:1px solid #8D743E;border-radius:0;background:transparent;color:#F4E7C2;font:bold 24.75px Tahoma,Arial,sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation}' +
       '#tsw-mobile-panel .tsw-side-tools button:last-child{border-bottom:0}#tsw-mobile-panel .tsw-side-tools button:active{background:#51452b}' +
       '#tsw-mobile-panel .tsw-side-tools button.is-active{background:#E8D6A0;color:#302719}' +
-      '@media(max-width:380px){#tsw-mobile-panel .tsw-resize-pad{grid-template-columns:70px 70px 91px;column-gap:12px;padding:16px}#tsw-mobile-panel .tsw-arrow{width:70px;height:70px}#tsw-mobile-panel .tsw-side-tools{min-width:100px;padding-left:11px}#tsw-mobile-panel .tsw-side-tools button{min-width:97px;min-height:90px;padding:13px 10px;font-size:22.5px}}' +
+      '@media(max-width:380px){#tsw-mobile-panel .tsw-resize-pad{grid-template-columns:70px 70px 118px;column-gap:12px;padding:16px}#tsw-mobile-panel .tsw-arrow{width:70px;height:70px}#tsw-mobile-panel .tsw-side-tools{min-width:118px;padding-left:11px}#tsw-mobile-panel .tsw-side-tools button{min-width:118px;min-height:90px;padding:13px 10px;font-size:22.5px}}' +
       '</style>' +
       '<div class="tsw-head"><div class="tsw-brand"><img src="https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216" alt="SODANA"><span class="tsw-brand-subtitle">Iranian Stock Market Filter Management Software</span></div><span class="tsw-head-title">خروجی زنده پایش فیلترها</span><span class="tsw-head-actions"><button class="tsw-layout-btn is-active" id="tsw-layout-vertical" data-layout="vertical" type="button" aria-pressed="true">عمودی</button><button class="tsw-layout-btn" id="tsw-layout-horizontal" data-layout="horizontal" type="button" aria-pressed="false">افقی</button><button id="tsw-stop" type="button">توقف</button></span></div>' +
       '<div class="tsw-body"><div id="tsw-status">آماده‌سازی...</div><div id="tsw-results"></div><div id="tsw-events"></div></div>';
@@ -184,7 +185,7 @@
         suppressNextDocumentClick = true;
         root.classList.add('tsw-resize-ready');
         resizePad.style.display = 'grid';
-      }, 500);
+      }, 250);
     });
     ['pointerup','pointercancel','pointerleave'].forEach(function (type) {
       root.addEventListener(type, cancelHold);
