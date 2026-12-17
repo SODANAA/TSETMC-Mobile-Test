@@ -64,7 +64,7 @@
       '#tsw-mobile-panel *{box-sizing:border-box}' +
       '#tsw-mobile-panel{touch-action:manipulation}' +
       '#tsw-mobile-panel .tsw-head{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);direction:rtl;align-items:center;gap:8px;min-height:51px;padding:9px 11px;background:linear-gradient(110deg,#171717,#353535);color:#E4C56D;font-weight:bold;flex:0 0 auto;border-bottom:1px solid #C5A65A}' +
-      '#tsw-mobile-panel .tsw-head:before{content:"";position:absolute;inset:0;background-image:url("https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216");background-repeat:no-repeat;background-position:center;background-size:100% auto;opacity:.13;pointer-events:none;z-index:0}' +
+      '#tsw-mobile-panel .tsw-head:before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#4A1028 0%,#7B183B 42%,#3A0B20 72%,#68132F 100%);-webkit-mask-image:url("https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216");mask-image:url("https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216");-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:62% 92%;mask-size:62% 92%;opacity:.22;pointer-events:none;z-index:0}' +
       '#tsw-mobile-panel .tsw-head>*{position:relative;z-index:1}' +
       '#tsw-mobile-panel .tsw-brand{grid-column:1;justify-self:start;display:flex;width:76px;max-width:100%;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1;pointer-events:none}' +
       '#tsw-mobile-panel .tsw-brand img{display:block;width:76px;max-width:100%;height:25px;object-fit:contain}' +
