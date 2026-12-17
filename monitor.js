@@ -98,15 +98,16 @@
       '#tsw-mobile-panel .tsw-symbol:hover{background:#3a3323;border-color:#F2D27A}' +
       '#tsw-mobile-panel #tsw-events{padding:0 2px;color:#E8D6A0;font-size:14px}' +
       '#tsw-mobile-panel #tsw-events>div{padding:5px;border-top:1px solid #48433a}' +
-      '#tsw-mobile-panel .tsw-resize-pad{visibility:visible;opacity:1;position:fixed;z-index:2147483647;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);display:none;grid-template-columns:64px 64px;grid-template-rows:auto auto;gap:20px;padding:18px;border:2px solid #FFF0B8;border-radius:18px;background:#242019f5;box-shadow:0 0 0 5px #D9A44177,0 0 30px 12px #FFD76A;direction:ltr}' +
+      '#tsw-mobile-panel .tsw-resize-pad{visibility:visible;opacity:1;position:fixed;z-index:2147483647;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);display:none;grid-template-columns:64px 64px 78px;grid-template-rows:auto 64px auto 64px;column-gap:14px;row-gap:10px;align-items:center;justify-items:center;padding:16px;border:2px solid #FFF0B8;border-radius:18px;background:#242019f5;box-shadow:0 0 0 5px #D9A44177,0 0 30px 12px #FFD76A;direction:ltr}' +
       '#tsw-mobile-panel.tsw-resize-ready .tsw-resize-pad{display:grid!important;visibility:visible!important;opacity:1!important}' +
       '#tsw-mobile-panel .tsw-arrow{display:flex;align-items:center;justify-content:center;width:64px;height:64px;margin:0;padding:0;border:1px solid #FFF0B8;border-radius:13px;background:#D9A441;color:#241b0b;font:900 32px/1 Tahoma,Arial,sans-serif;box-shadow:0 2px 8px #0009;cursor:pointer;touch-action:manipulation}' +
       '#tsw-mobile-panel .tsw-arrow:active{background:#FFE08A;transform:scale(.94)}' +
-      '#tsw-mobile-panel .tsw-arrow-label{grid-column:1/3;color:#F4E7C2;text-align:center;font: bold 12px Tahoma,Arial,sans-serif;margin-top:3px}' +
-      '#tsw-mobile-panel .tsw-side-tools{position:absolute;left:0;top:50%;transform:translate(-100%,-50%);display:flex;flex-direction:column;gap:6px;padding:7px;background:#242019;border:1px solid #C5A65A;border-right:0;border-radius:12px 0 0 12px;z-index:3}' +
-      '#tsw-mobile-panel .tsw-side-tools button{min-width:52px;min-height:44px;padding:5px 7px;margin:0;border:1px solid #B99B50;border-radius:8px;background:#3b3423;color:#F4E7C2;font:bold 11px Tahoma,Arial,sans-serif;white-space:nowrap;cursor:pointer}' +
+      '#tsw-mobile-panel .tsw-arrow-label{grid-column:1/3;color:#F4E7C2;text-align:center;font:bold 12px Tahoma,Arial,sans-serif;margin:2px 0}' +
+      '#tsw-mobile-panel .tsw-side-tools{grid-column:3;grid-row:1/5;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:0;padding:0 0 0 12px;border-left:1px solid #C5A65A;min-width:78px}' +
+      '#tsw-mobile-panel .tsw-side-tools button{min-width:64px;min-height:52px;padding:6px 5px;margin:0;border:0;border-bottom:1px solid #8D743E;border-radius:0;background:transparent;color:#F4E7C2;font:bold 11px Tahoma,Arial,sans-serif;white-space:nowrap;cursor:pointer}' +
+      '#tsw-mobile-panel .tsw-side-tools button:last-child{border-bottom:0}' +
       '#tsw-mobile-panel .tsw-side-tools button.is-active{background:#E8D6A0;color:#302719}' +
-      '@media(max-width:380px){#tsw-mobile-panel .tsw-side-tools button{min-width:46px;font-size:10px;padding:4px}}' +
+      '@media(max-width:380px){#tsw-mobile-panel .tsw-resize-pad{grid-template-columns:54px 54px 70px;column-gap:9px;padding:12px}#tsw-mobile-panel .tsw-arrow{width:54px;height:54px}#tsw-mobile-panel .tsw-side-tools{min-width:70px;padding-left:8px}#tsw-mobile-panel .tsw-side-tools button{min-width:60px;font-size:10px}}' +
       '</style>' +
       '<div class="tsw-head"><div class="tsw-brand"><img src="https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216" alt="SODANA"><span class="tsw-brand-subtitle">Iranian Stock Market Filter Management Software</span></div><span class="tsw-head-title">خروجی زنده پایش فیلترها</span><span class="tsw-head-actions"><button class="tsw-layout-btn is-active" id="tsw-layout-vertical" data-layout="vertical" type="button" aria-pressed="true">عمودی</button><button class="tsw-layout-btn" id="tsw-layout-horizontal" data-layout="horizontal" type="button" aria-pressed="false">افقی</button><button id="tsw-stop" type="button">توقف</button></span></div>' +
       '<div class="tsw-body"><div id="tsw-status">آماده‌سازی...</div><div id="tsw-results"></div><div id="tsw-events"></div></div>';
@@ -125,31 +126,27 @@
       '<div class="tsw-arrow-label">تنظیم لبه پایینی</div>' +
       '<button type="button" class="tsw-arrow" data-edge="bottom" data-delta="-1" aria-label="بالا بردن لبه پایینی">↑</button>' +
       '<button type="button" class="tsw-arrow" data-edge="bottom" data-delta="1" aria-label="پایین آوردن لبه پایینی">↓</button>';
-    root.appendChild(resizePad);
-
     var sideTools = document.createElement('div');
     sideTools.className = 'tsw-side-tools';
     sideTools.innerHTML =
       '<button type="button" data-tool="stop">توقف</button>' +
       '<button type="button" data-tool="vertical" class="is-active">عمودی</button>' +
       '<button type="button" data-tool="horizontal">افقی</button>';
-    root.appendChild(sideTools);
+    resizePad.appendChild(sideTools);
+    root.appendChild(resizePad);
 
     function closeResizePad() { root.classList.remove('tsw-resize-ready'); resizePad.style.display = 'none'; }
     function changePanelEdge(edge, delta) {
       var rect = root.getBoundingClientRect();
       var step = 32;
-      var minHeight = Math.round(window.innerHeight * 0.35);
-      var maxHeight = window.innerHeight - 12;
       var top = rect.top;
       var bottom = window.innerHeight - rect.bottom;
-      if (edge === 'top') top = Math.max(6, Math.min(window.innerHeight - minHeight - bottom, top + delta * step));
-      else bottom = Math.max(6, Math.min(window.innerHeight - minHeight - top, bottom + delta * step));
-      var height = Math.min(maxHeight, window.innerHeight - top - bottom);
+      if (edge === 'top') top += delta * step;
+      else bottom -= delta * step;
       root.style.top = top + 'px';
       root.style.bottom = bottom + 'px';
-      root.style.height = height + 'px';
-      root.style.maxHeight = maxHeight + 'px';
+      root.style.height = 'auto';
+      root.style.maxHeight = 'none';
     }
     resizePad.querySelectorAll('.tsw-arrow').forEach(function (button) {
       button.addEventListener('click', function (event) {
@@ -171,20 +168,21 @@
         });
       });
     });
-    // Use click (not pointerdown) for reliable activation across mobile Safari versions.
+    var openedOnThisClick = false;
     root.addEventListener('click', function (event) {
       if (resizePad.contains(event.target)) return;
-      if (event.target.closest && event.target.closest('button,a,input,textarea,select,.tsw-side-tools')) return;
-      // A tap anywhere on the panel reveals the centered controls.
-      // Keep them open until the user taps outside the panel.
-      root.classList.add('tsw-resize-ready');
-      resizePad.style.display = 'grid';
+      if (event.target.closest && event.target.closest('button,a,input,textarea,select')) return;
+      if (!root.classList.contains('tsw-resize-ready')) {
+        root.classList.add('tsw-resize-ready');
+        resizePad.style.display = 'grid';
+        openedOnThisClick = true;
+      }
     });
     document.addEventListener('click', function (event) {
+      if (openedOnThisClick) { openedOnThisClick = false; return; }
       if (!root.classList.contains('tsw-resize-ready')) return;
-      if (root.contains(event.target)) return;
-      closeResizePad();
-    }, true);
+      if (!resizePad.contains(event.target)) closeResizePad();
+    });
 
     root.querySelector('#tsw-stop').onclick = stop;
     root.querySelectorAll('.tsw-layout-btn').forEach(function (button) {
