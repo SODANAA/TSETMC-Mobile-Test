@@ -80,21 +80,21 @@
       '#tsw-mobile-panel.tsw-layout-horizontal #tsw-results{display:flex;flex-direction:column;gap:7px;overflow:visible}' +
       '#tsw-mobile-panel.tsw-layout-vertical .tsw-filter-card.tsw-no-output{display:none}' +
       '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-card.tsw-no-output{display:flex}' +
-      '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-card{display:flex;flex-direction:row;align-items:stretch;width:100%;max-width:none;min-height:54px;overflow:hidden;border-radius:8px}' +
-      '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-head{flex:0 0 160px;min-width:0;display:flex;align-items:center;justify-content:center;padding:5px;border:0;border-left:1px solid #9E8547;border-radius:0;background:#292929}' +
-      '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-heading{font-size:16.8px;line-height:1.35}' +
+      '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-card{display:flex;flex-direction:row;align-items:stretch;width:100%;max-width:none;min-height:59px;overflow:hidden;border-radius:8px}' +
+      '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-head{flex:0 0 176px;min-width:0;display:flex;align-items:center;justify-content:center;padding:5px;border:0;border-left:1px solid #9E8547;border-radius:0;background:#292929}' +
+      '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-heading{font-size:21.84px;line-height:1.35}' +
       '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-detail{display:none}' +
       '#tsw-mobile-panel.tsw-layout-horizontal .tsw-filter-chips{display:flex;flex:1;min-width:0;align-items:center;gap:5px;padding:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;-webkit-overflow-scrolling:touch}' +
-      '#tsw-mobile-panel.tsw-layout-horizontal .tsw-symbol{flex:0 0 auto;width:auto;min-width:54px;min-height:34px;padding:4px 8px;border-radius:8px;font-size:16.8px;white-space:nowrap}' +
+      '#tsw-mobile-panel.tsw-layout-horizontal .tsw-symbol{flex:0 0 auto;width:auto;min-width:59px;min-height:37px;padding:4px 8px;border-radius:8px;font-size:21.84px;white-space:nowrap}' +
       '@media(max-width:900px){#tsw-mobile-panel.tsw-layout-vertical #tsw-results{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
       '@media(max-width:520px){#tsw-mobile-panel.tsw-layout-vertical #tsw-results{grid-template-columns:minmax(0,1fr)}}' +
       '#tsw-mobile-panel .tsw-filter-card{background:#353535;border:1px solid #B99B50;border-radius:10px;overflow:visible;flex:0 0 auto;min-width:0;color:#F0F0F0;box-shadow:0 2px 8px #0006;padding:0}' +
       '#tsw-mobile-panel .tsw-filter-card:nth-child(odd),#tsw-mobile-panel .tsw-filter-card:nth-child(even){border-color:#B99B50}' +
       '#tsw-mobile-panel .tsw-filter-head{padding:7px 10px 6px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:bold;line-height:1.5;border-radius:9px 9px 0 0;background:linear-gradient(100deg,#252525,#3b3423);border-bottom:1px solid #9E8547}' +
-      '#tsw-mobile-panel .tsw-filter-heading{font-family:inherit;font-weight:800;color:#E8D6A0;text-align:center;font-size:19.6px;line-height:1.5;overflow-wrap:anywhere;flex:1;min-width:0;margin:0}' +
+      '#tsw-mobile-panel .tsw-filter-heading{font-family:inherit;font-weight:800;color:#E8D6A0;text-align:center;font-size:25.48px;line-height:1.5;overflow-wrap:anywhere;flex:1;min-width:0;margin:0}' +
       '#tsw-mobile-panel .tsw-filter-detail{display:none;padding:5px 10px;color:#E8D6A0;font-size:13px;line-height:1.5;border-bottom:1px solid #B99B504d;overflow-wrap:anywhere;margin:0}' +
-      '#tsw-mobile-panel .tsw-filter-chips{padding:8px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));align-items:stretch;gap:7px;min-height:34px;height:auto}' +
-      '#tsw-mobile-panel .tsw-symbol{display:flex;width:auto;min-width:0;min-height:40px;padding:7px 5px;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;background:#242424;border:1px solid #D5B45D;border-radius:13px;color:#E8D6A0;text-decoration:none;font-family:Tahoma,Arial,sans-serif;font-weight:800;font-size:19.6px;line-height:1.5;box-sizing:border-box;cursor:pointer}' +
+      '#tsw-mobile-panel .tsw-filter-chips{padding:9px 11px;display:grid;grid-template-columns:repeat(auto-fill,minmax(97px,1fr));align-items:stretch;gap:7px;min-height:34px;height:auto}' +
+      '#tsw-mobile-panel .tsw-symbol{display:flex;width:auto;min-width:0;min-height:44px;padding:8px 6px;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;background:#242424;border:1px solid #D5B45D;border-radius:13px;color:#E8D6A0;text-decoration:none;font-family:Tahoma,Arial,sans-serif;font-weight:800;font-size:25.48px;line-height:1.5;box-sizing:border-box;cursor:pointer}' +
       '#tsw-mobile-panel .tsw-symbol:hover{background:#3a3323;border-color:#F2D27A}' +
       '#tsw-mobile-panel #tsw-events{padding:0 2px;color:#E8D6A0;font-size:14px}' +
       '#tsw-mobile-panel #tsw-events>div{padding:5px;border-top:1px solid #48433a}' +
@@ -103,11 +103,11 @@
       '#tsw-mobile-panel .tsw-arrow{display:flex;align-items:center;justify-content:center;width:83px;height:83px;margin:0;padding:0;border:1px solid #FFF0B8;border-radius:13px;background:#D9A441;color:#241b0b;font:900 32px/1 Tahoma,Arial,sans-serif;box-shadow:0 2px 8px #0009;cursor:pointer;touch-action:manipulation}' +
       '#tsw-mobile-panel .tsw-arrow:active{background:#FFE08A;transform:scale(.94)}' +
       '#tsw-mobile-panel .tsw-arrow-label{grid-column:1/3;color:#F4E7C2;text-align:center;font:bold 12px Tahoma,Arial,sans-serif;margin:2px 0}' +
-      '#tsw-mobile-panel .tsw-side-tools{grid-column:3;grid-row:1/5;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:0;padding:0 0 0 12px;border-left:1px solid #C5A65A;min-width:101px}' +
-      '#tsw-mobile-panel .tsw-side-tools button{min-width:100px;min-height:92px;padding:14px 10px;margin:0;border:0;border-bottom:1px solid #8D743E;border-radius:0;background:transparent;color:#F4E7C2;font:bold 24.75px Tahoma,Arial,sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation}' +
+      '#tsw-mobile-panel .tsw-side-tools{grid-column:3;grid-row:1/5;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:0;padding:0 0 0 12px;border-left:1px solid #C5A65A;min-width:111px}' +
+      '#tsw-mobile-panel .tsw-side-tools button{min-width:110px;min-height:101px;padding:15px 11px;margin:0;border:0;border-bottom:1px solid #8D743E;border-radius:0;background:transparent;color:#F4E7C2;font:bold 24.75px Tahoma,Arial,sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation}' +
       '#tsw-mobile-panel .tsw-side-tools button:last-child{border-bottom:0}#tsw-mobile-panel .tsw-side-tools button:active{background:#51452b}' +
       '#tsw-mobile-panel .tsw-side-tools button.is-active{background:#E8D6A0;color:#302719}' +
-      '@media(max-width:380px){#tsw-mobile-panel .tsw-resize-pad{grid-template-columns:70px 70px 91px;column-gap:12px;padding:16px}#tsw-mobile-panel .tsw-arrow{width:70px;height:70px}#tsw-mobile-panel .tsw-side-tools{min-width:91px;padding-left:10px}#tsw-mobile-panel .tsw-side-tools button{min-width:88px;min-height:82px;padding:12px 9px;font-size:22.5px}}' +
+      '@media(max-width:380px){#tsw-mobile-panel .tsw-resize-pad{grid-template-columns:70px 70px 91px;column-gap:12px;padding:16px}#tsw-mobile-panel .tsw-arrow{width:70px;height:70px}#tsw-mobile-panel .tsw-side-tools{min-width:100px;padding-left:11px}#tsw-mobile-panel .tsw-side-tools button{min-width:97px;min-height:90px;padding:13px 10px;font-size:22.5px}}' +
       '</style>' +
       '<div class="tsw-head"><div class="tsw-brand"><img src="https://sodanaa.github.io/TSETMC-Mobile-Test/sodana-gold-logo.webp?v=20261216" alt="SODANA"><span class="tsw-brand-subtitle">Iranian Stock Market Filter Management Software</span></div><span class="tsw-head-title">خروجی زنده پایش فیلترها</span><span class="tsw-head-actions"><button class="tsw-layout-btn is-active" id="tsw-layout-vertical" data-layout="vertical" type="button" aria-pressed="true">عمودی</button><button class="tsw-layout-btn" id="tsw-layout-horizontal" data-layout="horizontal" type="button" aria-pressed="false">افقی</button><button id="tsw-stop" type="button">توقف</button></span></div>' +
       '<div class="tsw-body"><div id="tsw-status">آماده‌سازی...</div><div id="tsw-results"></div><div id="tsw-events"></div></div>';
