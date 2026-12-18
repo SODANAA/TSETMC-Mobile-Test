@@ -61,6 +61,7 @@
     var root = document.createElement('section'); root.id = 'tsw-mobile-panel'; root.dir = 'rtl';
     root.innerHTML = '<style>' +
       '#tsw-mobile-panel{position:fixed;z-index:2147483647;left:6px;right:6px;bottom:6px;height:83vh;max-height:83vh;overflow:hidden;display:flex;flex-direction:column;background:#252525;color:#F0F0F0;border:1px solid #C5A65A;border-radius:13px;box-shadow:0 6px 26px #000b,0 0 0 1px #8e753b;padding:0;font:16px Tahoma,Arial,sans-serif;direction:rtl}' +
+      '#tsw-mobile-panel.tsw-fullscreen{left:0!important;right:0!important;top:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;border-radius:0!important;border:0!important;}' +
       '#tsw-mobile-panel *{box-sizing:border-box}' +
       '#tsw-mobile-panel{touch-action:manipulation}' +
       '#tsw-mobile-panel .tsw-head{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);direction:rtl;align-items:center;gap:8px;min-height:51px;padding:9px 11px;background:linear-gradient(110deg,#080808 0%,#40000D 48%,#40000D 52%,#090909 100%);color:#E4C56D;font-weight:bold;flex:0 0 auto;border-bottom:1px solid #C5A65A}' +
@@ -133,9 +134,19 @@
     sideTools.innerHTML =
       '<button type="button" data-tool="stop">توقف</button>' +
       '<button type="button" data-tool="vertical" class="is-active">عمودی</button>' +
-      '<button type="button" data-tool="horizontal">افقی</button>';
+      '<button type="button" data-tool="horizontal">افقی</button>' +
+      '<button type="button" data-tool="fullscreen" aria-pressed="false">تمام‌صفحه</button>';
     resizePad.appendChild(sideTools);
     root.appendChild(resizePad);
+    var fullscreenButton = sideTools.querySelector('[data-tool="fullscreen"]');
+    fullscreenButton.addEventListener('click', function(event) {
+      event.stopPropagation();
+      var enabled = !root.classList.contains('tsw-fullscreen');
+      root.classList.toggle('tsw-fullscreen', enabled);
+      fullscreenButton.textContent = enabled ? 'بازگشت از تمام‌صفحه' : 'تمام‌صفحه';
+      fullscreenButton.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+      closeResizePad();
+    });
 
     function closeResizePad() { root.classList.remove('tsw-resize-ready'); resizePad.style.display = 'none'; }
     function changePanelEdge(edge, delta) {
