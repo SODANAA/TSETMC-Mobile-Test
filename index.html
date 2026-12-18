@@ -31,11 +31,13 @@ input{accent-color:#D9A441;width:20px;height:20px}
 .status{font-weight:bold}
 .foot{text-align:center;color:#8e8a82;font-size:11px;padding:15px}
 .filter-list{display:grid;gap:7px;margin-top:10px}
-.filter-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;background:#1b1e21;border:1px solid #BDA56A;border-radius:10px;text-align:right}
-.filter-row .slot{display:grid;gap:1px;min-width:0}
-.filter-row .name{font-weight:bold;color:#E8D6A0;overflow-wrap:anywhere}
+.filter-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;background:#1b1e21;border:1px solid #BDA56A;border-radius:10px;text-align:right;min-width:0}
+.filter-row .slot{display:grid;gap:1px;min-width:0;flex:1}
+.filter-row .name{font-weight:bold;color:#E8D6A0;overflow-wrap:anywhere;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .filter-row small{color:#aaa49a;font-size:11px}
 .filter-row input{width:20px;height:20px;flex-shrink:0;margin:0}
+.filter-row .delete-filter{display:none;flex:0 0 auto;width:auto;margin:0;padding:7px 10px;border:1px solid #d86b6b;border-radius:8px;background:#7d2028;color:#fff;font:700 12px Tahoma,Arial,sans-serif;white-space:nowrap;cursor:pointer}
+.filter-row.delete-revealed .delete-filter{display:block}
 .filter-feedback{min-height:1.7em;margin:8px 0 0}
 .importFilterBtn{width:100%;margin-top:8px;padding:10px;border:1px solid #BDA56A;background:#303337;color:#e8e4dc;border-radius:10px;font:inherit;font-weight:bold}
 
@@ -81,10 +83,41 @@ input{accent-color:#D9A441;width:20px;height:20px}
       if(!f||typeof f.name!=='string'||!f.name.trim()||typeof f.code!=='string'||!f.code.trim())return;
       var name=String(f.name).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});
       var enabled=f.enabled!==false;
-      html+='<label class="filter-row"><span class="slot"><span class="name">'+(i+1).toLocaleString('fa-IR')+'. '+name+'</span><small>'+(enabled?'فعال':'غیرفعال')+'</small></span><input type="checkbox" data-filter-index="'+i+'" '+(enabled?'checked':'')+' aria-label="فعال یا غیرفعال کردن فیلتر"></label>';
+      html+='<div class="filter-row"><span class="slot"><span class="name" data-filter-name="'+i+'">'+(i+1).toLocaleString('fa-IR')+'. '+name+'</span><small>'+(enabled?'فعال':'غیرفعال')+'</small></span><input type="checkbox" data-filter-index="'+i+'" '+(enabled?'checked':'')+' aria-label="فعال یا غیرفعال کردن فیلتر"><button type="button" class="delete-filter" data-delete-filter="'+i+'">حذف فیلتر</button></div>';
     });
     host.innerHTML=html;
     host.hidden=!html;
+    host.querySelectorAll('.name[data-filter-name]').forEach(function(nameEl){
+      var start=null;
+      nameEl.addEventListener('pointerdown',function(event){
+        if(event.pointerType==='mouse')return;
+        start={x:event.clientX,y:event.clientY};
+      });
+      nameEl.addEventListener('pointerup',function(event){
+        if(!start)return;
+        var dx=event.clientX-start.x,dy=event.clientY-start.y;
+        start=null;
+        if(dx>45&&Math.abs(dy)<35){
+          var row=nameEl.closest('.filter-row');
+          host.querySelectorAll('.filter-row.delete-revealed').forEach(function(item){if(item!==row)item.classList.remove('delete-revealed');});
+          row.classList.add('delete-revealed');
+        }else if(dx< -25){
+          nameEl.closest('.filter-row').classList.remove('delete-revealed');
+        }
+      });
+      nameEl.addEventListener('pointercancel',function(){start=null;});
+    });
+    host.querySelectorAll('button[data-delete-filter]').forEach(function(button){
+      button.addEventListener('click',function(){
+        var index=Number(button.getAttribute('data-delete-filter'));
+        if(!Number.isInteger(index)||!savedFilters[index])return;
+        var removedName=savedFilters[index].name;
+        savedFilters.splice(index,1);
+        saveMobileFilters();
+        renderMobileFilters();
+        el('filterFeedback').textContent='فیلتر «'+removedName+'» حذف شد.';
+      });
+    });
     host.querySelectorAll('input[data-filter-index]').forEach(function(input){
       input.addEventListener('change',function(){
         var index=Number(this.getAttribute('data-filter-index'));
