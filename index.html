@@ -165,21 +165,19 @@ input{accent-color:#D9A441;width:20px;height:20px}
         var incoming=Array.isArray(data)?data:(data&&Array.isArray(data.filters)?data.filters:[]);
         incoming=incoming.filter(function(x){return x&&typeof x.name==='string'&&x.name.trim()&&typeof x.code==='string'&&x.code.trim();});
         if(!incoming.length)throw new Error('در فایل، فیلتر دارای نام و کد پیدا نشد.');
-        var added=0,updated=0,full=0;
-        incoming.forEach(function(item,index){
-          var copy=Object.assign({},item,{name:item.name.trim(),id:String(item.id||('import-'+Date.now()+'-'+index))});
-          var existing=savedFilters.findIndex(function(old){return old.id&&String(old.id)===copy.id;});
-          if(existing<0)existing=savedFilters.findIndex(function(old){return old.name===copy.name;});
-          if(existing>=0){
-            copy.enabled=savedFilters[existing].enabled!==false;
-            savedFilters[existing]=Object.assign({},savedFilters[existing],copy);updated++;
-          }else if(savedFilters.length<20){
-            copy.enabled=typeof item.enabled==='boolean'?item.enabled:(typeof item.alertEnabled==='boolean'?item.alertEnabled:true);
-            savedFilters.push(copy);added++;
-          }else full++;
+        // Import is a full replacement: discard the previous list and use only file entries.
+        var previousCount=savedFilters.length;
+        var full=Math.max(0,incoming.length-20);
+        savedFilters=incoming.slice(0,20).map(function(item,index){
+          var copy=Object.assign({},item,{
+            name:item.name.trim(),
+            id:String(item.id||('import-'+Date.now()+'-'+index)),
+            enabled:typeof item.enabled==='boolean'?item.enabled:(typeof item.alertEnabled==='boolean'?item.alertEnabled:true)
+          });
+          return copy;
         });
         saveMobileFilters();renderMobileFilters();
-        el('filterFeedback').textContent=added.toLocaleString('fa-IR')+' فیلتر جدید وارد شد؛ '+updated.toLocaleString('fa-IR')+' فیلتر به‌روزرسانی شد.'+(full?' ظرفیت تکمیل بود و '+full.toLocaleString('fa-IR')+' مورد وارد نشد.':'');
+        el('filterFeedback').textContent=savedFilters.length.toLocaleString('fa-IR')+' فیلتر از فایل جایگزین '+previousCount.toLocaleString('fa-IR')+' فیلتر قبلی شد.'+(full?' '+full.toLocaleString('fa-IR')+' فیلترِ اضافه‌تر از سقف ۲۰ مورد وارد نشد.':'');
       }catch(e){el('filterFeedback').textContent='فایل قابل خواندن نیست: '+e.message;}
       this.value='';
     });
