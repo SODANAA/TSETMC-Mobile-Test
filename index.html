@@ -92,12 +92,13 @@ input{accent-color:#D9A441;width:20px;height:20px}
       nameEl.addEventListener('pointerdown',function(event){
         if(event.pointerType==='mouse')return;
         start={x:event.clientX,y:event.clientY};
+        try{nameEl.setPointerCapture(event.pointerId);}catch(e){}
       });
       nameEl.addEventListener('pointerup',function(event){
         if(!start)return;
         var dx=event.clientX-start.x,dy=event.clientY-start.y;
         start=null;
-        if(dx>45&&Math.abs(dy)<35){
+        if(dx>30&&Math.abs(dy)<Math.max(45,Math.abs(dx)*0.65)){
           var row=nameEl.closest('.filter-row');
           host.querySelectorAll('.filter-row.delete-revealed').forEach(function(item){if(item!==row)item.classList.remove('delete-revealed');});
           row.classList.add('delete-revealed');
@@ -106,6 +107,7 @@ input{accent-color:#D9A441;width:20px;height:20px}
         }
       });
       nameEl.addEventListener('pointercancel',function(){start=null;});
+      nameEl.addEventListener('lostpointercapture',function(){start=null;});
     });
     host.querySelectorAll('button[data-delete-filter]').forEach(function(button){
       button.addEventListener('click',function(){
